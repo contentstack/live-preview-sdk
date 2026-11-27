@@ -555,6 +555,69 @@ describe("dockPanel", () => {
         });
     });
 
+    // The panel's own collapse arrow would sit inside its frame; the page draws it on the panel's edge instead.
+    describe("the close arrow, on the panel's edge", () => {
+        const arrow = () =>
+            document.querySelector<HTMLButtonElement>(
+                "button.visual-builder__panel-close"
+            )!;
+        const modal = (open: boolean) =>
+            window.dispatchEvent(
+                new MessageEvent("message", {
+                    data: {
+                        source: "cs-builder-panel",
+                        type: "modal-visibility",
+                        open,
+                    },
+                    source: panels()[0].contentWindow,
+                })
+            );
+
+        test("shows only while the form is open", () => {
+            dockPanel(PANEL_URL);
+            expect(arrow().hidden).toBe(true);
+
+            formShows(true);
+            expect(arrow().hidden).toBe(false);
+            expect(arrow().getAttribute("aria-label")).toBeTruthy();
+            expect(arrow().querySelector("svg")).not.toBeNull();
+
+            formShows(false);
+            expect(arrow().hidden).toBe(true);
+        });
+
+        test("sits on the panel's left edge, and follows it when the panel is resized", () => {
+            dockPanel(PANEL_URL);
+            formShows(true);
+
+            expect(arrow().style.right).toBe("472px");
+        });
+
+        test("hides while a modal covers the window", () => {
+            dockPanel(PANEL_URL);
+            formShows(true);
+
+            modal(true);
+
+            expect(arrow().hidden).toBe(true);
+        });
+
+        test("asks the panel, and only the panel's origin, to close its form", () => {
+            dockPanel(PANEL_URL);
+            formShows(true);
+            const post = vi
+                .spyOn(panels()[0].contentWindow!, "postMessage")
+                .mockImplementation(() => {});
+
+            arrow().click();
+
+            expect(post).toHaveBeenCalledWith(
+                { source: "cs-builder-host", type: "close-form" },
+                "https://visual-builder.contentstack.com"
+            );
+        });
+    });
+
     describe("the page's builder treats the dock as off the page", () => {
         const handle = () =>
             document.querySelector(".visual-builder__panel-resize-handle")!;

@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import { h, render } from "preact";
 import Config from "../../configManager/configManager";
-import { FormIcon } from "../components/icons";
+import { CaretRightIcon, FormIcon } from "../components/icons";
 import { startEditingPositionClass } from "../components/startEditingButton";
 import { visualBuilderStyles } from "../visualBuilder.style";
 import { dockStyles } from "./dock.style";
@@ -87,6 +87,20 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
             new URL(panel.src).origin
         );
 
+    // The form's collapse arrow, on the panel's edge: inside the panel's frame it would be cut in half.
+    const close = element("button", "visual-builder__panel-close");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close the Visual Editor form");
+    close.title = "Close the Visual Editor form";
+    render(h(CaretRightIcon, {}), close);
+    close.addEventListener("click", () =>
+        panel.contentWindow?.postMessage(
+            { source: "cs-builder-host", type: "close-form" },
+            new URL(panel.src).origin
+        )
+    );
+    document.body.append(close);
+
     // Opens the collapsed form from the site's Start Editing slot, which the site placed clear of its content.
     let toggle: HTMLButtonElement | undefined;
     if (Config.get().editInVisualBuilderButton.enable) {
@@ -117,7 +131,9 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
         );
     };
     const onDock = (target: EventTarget | null) =>
-        handle.contains(target as Node) || !!toggle?.contains(target as Node);
+        handle.contains(target as Node) ||
+        close.contains(target as Node) ||
+        !!toggle?.contains(target as Node);
     document.addEventListener("mousemove", ({ target }) =>
         setOffPage(busy || onDock(target))
     );
@@ -167,6 +183,8 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
         panel.style.borderLeftWidth = open && !modal ? "" : "0";
         document.documentElement.style.marginRight = open ? `${width}px` : "";
         handle.hidden = !open || modal;
+        close.hidden = !open || modal;
+        close.style.right = `${width}px`;
         if (toggle) toggle.hidden = open !== false || modal;
     };
     const resizeTo = (next: number) => {

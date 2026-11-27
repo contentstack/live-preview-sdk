@@ -41,6 +41,45 @@ export function dockStyles() {
             }
         `,
         // A <button>, unlike Start Editing's link, so it needs the pointer set.
+        // venus's SideBarWindow collapse arrow (.RightSideHide, venus-components 1.15): same size, colours and
+        // place, half over the page at the panel's edge; above the resize handle.
+        "visual-builder__panel-close": css`
+            position: fixed;
+            top: 50%;
+            transform: translateX(50%);
+            box-sizing: border-box;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #dde3ee;
+            border: 1px solid #6c5ce7;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 2147483647;
+            &[hidden] {
+                display: none;
+            }
+            &:hover {
+                border: 2px solid #5d50be;
+            }
+            &:focus-visible {
+                outline: none;
+                box-shadow:
+                    0 0 0 1px #5d50be,
+                    0 0 0 4px #bbb4f4;
+            }
+            /* venus's CaretRight at its "tiny" size. */
+            svg {
+                width: 14px !important;
+                height: 14px !important;
+            }
+            path {
+                fill: #475161;
+            }
+        `,
         "visual-builder__panel-toggle": css`
             cursor: pointer;
         `,
