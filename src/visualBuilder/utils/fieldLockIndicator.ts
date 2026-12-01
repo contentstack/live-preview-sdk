@@ -193,6 +193,12 @@ export const isFieldLockInfoPending = (
     );
 };
 
+/** Activation guards for hard restrictions leave existing softer behavior intact. */
+export const isFieldWriteBlocked = (fieldMetadata: FieldMetadataForLock): boolean =>
+    isFieldLockInfoPending(fieldMetadata) ||
+    Boolean(getHardEntryEditRestrictionForField(fieldMetadata)) ||
+    Boolean(getPeerLockForField(fieldMetadata));
+
 /** True when auto-draft blocks editing this field: a peer lock or an entry restriction. */
 export function isFieldBlockedByAutoDraft(
     fieldMetadata: FieldMetadataForLock

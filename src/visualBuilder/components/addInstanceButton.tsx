@@ -10,8 +10,8 @@ import { Signal } from "@preact/signals";
 import { isFieldLockRefused } from "../utils/fieldLockRefused";
 import {
     getPeerLockForContainer,
-    getEntryEditRestrictionForField,
-    isFieldBlockedByAutoDraft,
+    getHardEntryEditRestrictionForField,
+    isFieldWriteBlocked,
     isFieldLockInfoPending,
     peerLockMessage,
 } from "../utils/fieldLockIndicator";
@@ -43,14 +43,14 @@ function AddInstanceButtonComponent(
         isFieldLockInfoPending(fieldMetadata)
     );
     const [restrictionReason, setRestrictionReason] = useState(() =>
-        getEntryEditRestrictionForField(fieldMetadata)
+        getHardEntryEditRestrictionForField(fieldMetadata)
     );
     useEffect(() => {
         const update = () => {
             setLockInfoPending(isFieldLockInfoPending(fieldMetadata));
             setContainerPeerLock(getPeerLockForContainer(fieldMetadata));
             setRestrictionReason(
-                getEntryEditRestrictionForField(fieldMetadata)
+                getHardEntryEditRestrictionForField(fieldMetadata)
             );
         };
         update();
@@ -59,7 +59,7 @@ function AddInstanceButtonComponent(
 
     const onClick = async (event: MouseEvent) => {
         if (
-            isFieldBlockedByAutoDraft(fieldMetadata) ||
+            isFieldWriteBlocked(fieldMetadata) ||
             getPeerLockForContainer(fieldMetadata)
         )
             return;
@@ -82,7 +82,7 @@ function AddInstanceButtonComponent(
             return;
         }
         if (
-            isFieldBlockedByAutoDraft(fieldMetadata) ||
+            isFieldWriteBlocked(fieldMetadata) ||
             getPeerLockForContainer(fieldMetadata)
         )
             return;

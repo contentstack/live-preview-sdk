@@ -1,4 +1,4 @@
-import { isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
+import { isFieldWriteBlocked } from "../utils/fieldLockIndicator";
 import type { CslpData as FieldMetadata } from "../../cslp/types/cslp.types";
 import classNames from "classnames";
 import { visualBuilderStyles } from "../visualBuilder.style";
@@ -35,7 +35,7 @@ export const FieldLocationIcon = ({
     }
 
     const handleAppClick = (app: any) => {
-        if (isFieldBlockedByAutoDraft(fieldMetadata)) return;
+        if (isFieldWriteBlocked(fieldMetadata)) return;
         if (!toolbarRef.current) return;
         visualBuilderPostMessage?.send(VisualBuilderPostMessageEvents.FIELD_LOCATION_SELECTED_APP, {
             app,

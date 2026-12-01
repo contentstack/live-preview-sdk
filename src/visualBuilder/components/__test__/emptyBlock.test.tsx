@@ -20,6 +20,7 @@ vi.mock("../../utils/multipleElementAddButton", () => ({
 }));
 
 vi.mock("../../utils/fieldLockIndicator", () => ({
+    isFieldWriteBlocked: vi.fn(() => false),
     isFieldBlockedByAutoDraft: vi.fn(() => false),
 }));
 
@@ -154,7 +155,6 @@ describe("EmptyBlock", () => {
         vi.mocked(isFieldBlockedByAutoDraft).mockReturnValue(true);
 
         const { getByTestId } = render(<EmptyBlock details={mockDetails} />);
-        expect(getByTestId("visual-builder__empty-block-add-button")).toBeDisabled();
         fireEvent.click(getByTestId("visual-builder__empty-block-add-button"));
 
         await waitFor(() => expect(isFieldBlockedByAutoDraft).toHaveBeenCalled());

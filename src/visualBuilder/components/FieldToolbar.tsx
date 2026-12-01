@@ -45,7 +45,7 @@ import { FieldLocationIcon } from "./FieldLocationIcon";
 import { WorkflowStageDetails } from "../utils/getWorkflowStageDetails";
 import {
     getEntryEditRestrictionForField,
-    isFieldBlockedByAutoDraft,
+    isFieldWriteBlocked,
     isFieldLockInfoPending,
     getPeerLockForContainer,
     peerLockMessage,
@@ -101,7 +101,7 @@ async function sendReplaceRequest(
 }
 
 function handleReplaceAsset(fieldMetadata: CslpData, hideOverlay: () => void) {
-    if (isFieldBlockedByAutoDraft(fieldMetadata)) return;
+    if (isFieldWriteBlocked(fieldMetadata)) return;
     // TODO avoid sending whole fieldMetadata
     return sendReplaceRequest(
         fieldMetadata,
@@ -119,7 +119,7 @@ function handleReplaceReference(
     fieldMetadata: CslpData,
     hideOverlay: () => void
 ) {
-    if (isFieldBlockedByAutoDraft(fieldMetadata)) return;
+    if (isFieldWriteBlocked(fieldMetadata)) return;
     const isMultipleInstance =
         fieldMetadata.multipleFieldMetadata.index > -1 &&
         fieldMetadata.fieldPathWithIndex ===
@@ -148,7 +148,7 @@ function handleReplaceReference(
 }
 
 function handleEdit(fieldMetadata: CslpData) {
-    if (isFieldBlockedByAutoDraft(fieldMetadata)) return;
+    if (isFieldWriteBlocked(fieldMetadata)) return;
     visualBuilderPostMessage?.send(
         VisualBuilderPostMessageEvents.OPEN_FIELD_EDIT_MODAL,
         { fieldMetadata }
@@ -311,7 +311,7 @@ function FieldToolbarComponent(
         targetElement.getBoundingClientRect().top <= TOOLTIP_TOP_EDGE_BUFFER;
 
     const handleMoreIconClick = () => {
-        if (disableFieldActions || isFieldBlockedByAutoDraft(fieldMetadata))
+        if (disableFieldActions || isFieldWriteBlocked(fieldMetadata))
             return;
         if (toolbarRef.current) {
             const rect = toolbarRef.current.getBoundingClientRect();
@@ -450,7 +450,7 @@ function FieldToolbarComponent(
     );
 
     const toggleVariantDropdown = () => {
-        if (disableFieldActions || isFieldBlockedByAutoDraft(fieldMetadata))
+        if (disableFieldActions || isFieldWriteBlocked(fieldMetadata))
             return;
         setIsOpenVariantRevert(!isOpenVariantRevert);
     };

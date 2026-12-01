@@ -1,5 +1,5 @@
 import {
-    isFieldBlockedByAutoDraft,
+    isFieldWriteBlocked,
     getPeerLockForContainer,
 } from "./fieldLockIndicator";
 import visualBuilderPostMessage from "./visualBuilderPostMessage";
@@ -8,7 +8,7 @@ import { CslpData } from "../../cslp/types/cslp.types";
 
 export function handleDeleteInstance(fieldMetadata: CslpData): void {
     if (
-        isFieldBlockedByAutoDraft(fieldMetadata) ||
+        isFieldWriteBlocked(fieldMetadata) ||
         getPeerLockForContainer(fieldMetadata)
     )
         return;
@@ -28,7 +28,7 @@ export function handleMoveInstance(
     direction: "previous" | "next"
 ): void {
     if (
-        isFieldBlockedByAutoDraft(fieldMetadata) ||
+        isFieldWriteBlocked(fieldMetadata) ||
         getPeerLockForContainer(fieldMetadata)
     )
         return;

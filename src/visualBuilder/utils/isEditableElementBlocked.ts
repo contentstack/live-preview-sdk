@@ -1,6 +1,6 @@
 import { VisualBuilder } from "..";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp";
-import { isFieldBlockedByAutoDraft } from "./fieldLockIndicator";
+import { isFieldWriteBlocked } from "./fieldLockIndicator";
 
 /** Pseudo editors have no CSLP; their selected content element owns the scope. */
 export const isEditableElementBlocked = (
@@ -15,6 +15,6 @@ export const isEditableElementBlocked = (
     const cslp = owner?.getAttribute("data-cslp");
     return (
         isValidCslp(cslp) &&
-        isFieldBlockedByAutoDraft(extractDetailsFromCslp(cslp))
+        isFieldWriteBlocked(extractDetailsFromCslp(cslp))
     );
 };

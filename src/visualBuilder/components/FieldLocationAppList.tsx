@@ -1,4 +1,4 @@
-import { isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
+import { isFieldWriteBlocked } from "../utils/fieldLockIndicator";
 import type { CslpData as FieldMetadata } from "../../cslp/types/cslp.types";
 import React, { useState, useEffect, useMemo } from "preact/compat";
 import { EmptyAppIcon } from "./icons/EmptyAppIcon";
@@ -68,7 +68,7 @@ export const FieldLocationAppList = ({
     }, [search, remainingApps]);
 
     const handleAppClick = (app: App) => {
-        if (isFieldBlockedByAutoDraft(fieldMetadata)) return;
+        if (isFieldWriteBlocked(fieldMetadata)) return;
         visualBuilderPostMessage?.send(
             VisualBuilderPostMessageEvents.FIELD_LOCATION_SELECTED_APP,
             {

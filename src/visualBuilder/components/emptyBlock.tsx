@@ -9,7 +9,7 @@ import React, { useEffect, useState } from "preact/compat";
 import { startCase, toLower } from "lodash-es";
 import { getDOMEditStack } from "../utils/getCsDataOfElement";
 import { subscribeEntryFieldLockInfo } from "../utils/fieldLockStore";
-import { isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
+import { isFieldWriteBlocked, isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
 import { DATA_CSLP_ATTR_SELECTOR } from "../utils/constants";
 import { isFieldLockRefused } from "../utils/fieldLockRefused";
 
@@ -23,11 +23,11 @@ interface EmptyBlockProps {
 export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
     const { details } = props;
     const [blocked, setBlocked] = useState(() =>
-        isFieldBlockedByAutoDraft(details.fieldMetadata)
+        isFieldWriteBlocked(details.fieldMetadata)
     );
     useEffect(() => {
         const update = () =>
-            setBlocked(isFieldBlockedByAutoDraft(details.fieldMetadata));
+            setBlocked(isFieldWriteBlocked(details.fieldMetadata));
         update();
         return subscribeEntryFieldLockInfo(update);
     }, [details.fieldMetadata]);

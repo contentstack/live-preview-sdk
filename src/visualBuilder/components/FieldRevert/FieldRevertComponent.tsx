@@ -1,4 +1,4 @@
-import { isFieldBlockedByAutoDraft } from "../../utils/fieldLockIndicator";
+import { isFieldWriteBlocked } from "../../utils/fieldLockIndicator";
 import classNames from "classnames";
 import React, { useRef, useEffect } from "preact/compat";
 import { visualBuilderStyles } from "../../visualBuilder.style";
@@ -139,7 +139,7 @@ export const FieldRevertComponent = (props: FieldRevertComponentProps) => {
     const dropdownItems = getDropdownItems();
 
     function handleOnClick(item: IItem) {
-        if (disabled || isFieldBlockedByAutoDraft(fieldMetadata)) return;
+        if (disabled || isFieldWriteBlocked(fieldMetadata)) return;
         const { fieldDataName, action } = item;
         visualBuilderPostMessage?.send("send-variant-revert-action-trigger", {
             fieldDataName,
