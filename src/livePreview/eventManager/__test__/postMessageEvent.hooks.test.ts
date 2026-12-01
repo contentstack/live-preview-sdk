@@ -17,7 +17,12 @@ import {
     useHistoryPostMessageEvent,
     sendInitializeLivePreviewPostMessageEvent,
 } from "../postMessageEvent.hooks";
-import { isOpeningInNewTab, inVisualEditor } from "../../../common/inIframe";
+import {
+    isOpeningInNewTab,
+    inVisualEditor,
+    inIframe,
+} from "../../../common/inIframe";
+import { handleWebCompare } from "../../../timeline/compare/compare";
 import { addParamsToUrl } from "../../../utils";
 import { ILivePreviewWindowType } from "../../../types/types";
 
@@ -46,6 +51,11 @@ vi.mock("../livePreviewEventManager", () => ({
 vi.mock("../../../common/inIframe", () => ({
     isOpeningInNewTab: vi.fn(),
     inVisualEditor: vi.fn(() => false),
+    inIframe: vi.fn(() => true),
+}));
+
+vi.mock("../../../timeline/compare/compare", () => ({
+    handleWebCompare: vi.fn(),
 }));
 
 vi.mock("../../../utils", () => ({
@@ -723,6 +733,77 @@ describe("postMessageEvent.hooks", () => {
             } finally {
                 vi.useRealTimers();
             }
+        });
+
+        it("should not register timeline handlers before the INIT reply arrives", async () => {
+            mockConfig = { ssr: true, mode: 1 };
+            (Config.get as any).mockReturnValue(mockConfig);
+            let resolveReply: (value: unknown) => void = () => {};
+            (livePreviewPostMessage as any).send.mockReturnValue(
+                new Promise((resolve) => {
+                    resolveReply = resolve;
+                })
+            );
+
+            sendInitializeLivePreviewPostMessageEvent();
+            await Promise.resolve();
+
+            expect(handleWebCompare).not.toHaveBeenCalled();
+
+            resolveReply({ windowType: ILivePreviewWindowType.PREVIEW });
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(handleWebCompare).toHaveBeenCalledTimes(1);
+        });
+
+        it("should not register timeline handlers when the INIT send rejects", async () => {
+            mockConfig = { ssr: true, mode: 1 };
+            (Config.get as any).mockReturnValue(mockConfig);
+            (livePreviewPostMessage as any).send.mockRejectedValue(
+                new Error("no reply")
+            );
+
+            await sendInitializeLivePreviewPostMessageEvent();
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(handleWebCompare).not.toHaveBeenCalled();
+        });
+
+        it("should not register timeline handlers when the page is not framed", async () => {
+            mockConfig = { ssr: true, mode: 1 };
+            (Config.get as any).mockReturnValue(mockConfig);
+            (inIframe as any).mockReturnValueOnce(false);
+
+            await sendInitializeLivePreviewPostMessageEvent();
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(handleWebCompare).not.toHaveBeenCalled();
+        });
+
+        it("should register timeline handlers after the INIT reply when the page is framed", async () => {
+            mockConfig = { ssr: true, mode: 1 };
+            (Config.get as any).mockReturnValue(mockConfig);
+
+            await sendInitializeLivePreviewPostMessageEvent();
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(handleWebCompare).toHaveBeenCalledTimes(1);
+        });
+
+        it("should register timeline handlers even when inVisualEditor is true", async () => {
+            mockConfig = { ssr: true, mode: 1 };
+            (Config.get as any).mockReturnValue(mockConfig);
+            (inVisualEditor as any).mockReturnValueOnce(true);
+
+            await sendInitializeLivePreviewPostMessageEvent();
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(handleWebCompare).toHaveBeenCalledTimes(1);
         });
 
     });

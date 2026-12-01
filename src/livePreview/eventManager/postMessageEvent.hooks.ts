@@ -1,6 +1,11 @@
-import { inVisualEditor, isOpeningInNewTab } from "../../common/inIframe";
+import {
+    inIframe,
+    inVisualEditor,
+    isOpeningInNewTab,
+} from "../../common/inIframe";
 import Config, { syncToStackSdk } from "../../configManager/configManager";
 import { PublicLogger } from "../../logger/logger";
+import { handleWebCompare } from "../../timeline/compare/compare";
 import { ILivePreviewWindowType } from "../../types/types";
 import { addParamsToUrl, isOpeningInTimeline } from "../../utils";
 import livePreviewPostMessage from "./livePreviewEventManager";
@@ -147,6 +152,10 @@ export function sendInitializeLivePreviewPostMessageEvent(): void {
             }
         )
         .then((data) => {
+            if (inIframe()) {
+                handleWebCompare();
+            }
+
             const {
                 contentTypeUid,
                 entryUid,

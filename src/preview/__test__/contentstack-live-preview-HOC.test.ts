@@ -14,6 +14,7 @@ import { LIVE_PREVIEW_POST_MESSAGE_EVENTS } from "../../livePreview/eventManager
 import { PublicLogger } from "../../logger/logger";
 import { IInitData } from "../../types/types";
 import ContentstackLivePreview from "../contentstack-live-preview-HOC";
+import timelinePostMessage from "../../timeline/timelinePostMessage/timelinePostMessage";
 import * as inIframeModule from "../../common/inIframe";
 import { vi } from "vitest";
 
@@ -134,6 +135,29 @@ describe("Live Preview HOC init", () => {
         ContentstackLivePreview.init({ enable: false });
 
         expect(livePreviewPostMessageSpy).not.toHaveBeenCalled();
+    });
+
+    test("should not register timeline handlers when enable is false", async () => {
+        if (!timelinePostMessage) {
+            throw new Error("timelinePostMessage is unavailable");
+        }
+        const timelineOnSpy = vi.spyOn(timelinePostMessage, "on");
+
+        ContentstackLivePreview.init({ enable: false });
+        await sleep();
+
+        expect(timelineOnSpy).not.toHaveBeenCalled();
+    });
+
+    test("should not register timeline handlers during init itself", () => {
+        if (!timelinePostMessage) {
+            throw new Error("timelinePostMessage is unavailable");
+        }
+        const timelineOnSpy = vi.spyOn(timelinePostMessage, "on");
+
+        ContentstackLivePreview.init({});
+
+        expect(timelineOnSpy).not.toHaveBeenCalled();
     });
 });
 

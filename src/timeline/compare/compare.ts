@@ -25,6 +25,8 @@ const voidElements = new Set([
 const LEAF_CSLP_SELECTOR = "[data-cslp]:not(:has([data-cslp]))";
 const DIFF_WRAPPER = "cs-compare";
 
+let isWebCompareRegistered = false;
+
 function registerCompareElement() {
     class Compare extends HTMLSpanElement {
         constructor() {
@@ -47,6 +49,10 @@ export function handleWebCompare() {
         // Server-side, don't execute client-specific logic
         return;
     }
+    if (isWebCompareRegistered) {
+        return;
+    }
+    isWebCompareRegistered = true;
     compareGlobalStyles();
     registerCompareElement();
 
