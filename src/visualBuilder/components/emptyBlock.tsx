@@ -5,9 +5,10 @@ import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 import { observeParentAndFocusNewInstance } from "../utils/multipleElementAddButton";
 import { ISchemaFieldMap } from "../utils/types/index.types";
 import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types";
-import React from "preact/compat";
+import React, { useEffect, useState } from "preact/compat";
 import { startCase, toLower } from "lodash-es";
 import { getDOMEditStack } from "../utils/getCsDataOfElement";
+import { subscribeEntryFieldLockInfo } from "../utils/fieldLockStore";
 import { isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
 import { DATA_CSLP_ATTR_SELECTOR } from "../utils/constants";
 import { isFieldLockRefused } from "../utils/fieldLockRefused";
@@ -21,6 +22,15 @@ interface EmptyBlockProps {
 
 export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
     const { details } = props;
+    const [blocked, setBlocked] = useState(() =>
+        isFieldBlockedByAutoDraft(details.fieldMetadata)
+    );
+    useEffect(() => {
+        const update = () =>
+            setBlocked(isFieldBlockedByAutoDraft(details.fieldMetadata));
+        update();
+        return subscribeEntryFieldLockInfo(update);
+    }, [details.fieldMetadata]);
 
     const blockParentName = details.fieldSchema.display_name;
 
@@ -68,6 +78,7 @@ export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
             return;
         }
 
+        if (isFieldBlockedByAutoDraft(details.fieldMetadata)) return;
         observeParentAndFocusNewInstance({
             parentCslp: details.fieldMetadata.cslpValue,
             index: 0,
@@ -107,6 +118,7 @@ export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
                         "visual-builder__empty-block-add-button"
                     ]
                 )}
+                disabled={blocked}
                 onClick={sendAddInstanceEvent}
                 type="button"
                 data-testid="visual-builder__empty-block-add-button"

@@ -1,3 +1,4 @@
+import { extractDetailsFromCslp } from "../../../cslp";
 import React from "preact/compat";
 import { render, fireEvent } from "@testing-library/preact";
 import { FieldLocationIcon } from "../FieldLocationIcon";
@@ -14,8 +15,13 @@ describe("FieldLocationIcon", () => {
 
     it("should render fieldlocation icon when we have data in fieldLocationData", () => {
         const { getByTestId } = render(
-            <FieldLocationIcon 
-                fieldLocationData={{ apps: [{ uid: "1", title: "Test App", app_installation_uid: "test" }] }} 
+            <FieldLocationIcon
+                domEditStack={[]}
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                fieldLocationData={{ apps: [{ uid: "1", title: "Test App", app_installation_uid: "test",
+                        },
+                    ],
+                }}
                 multipleFieldToolbarButtonClasses="test-class" 
                 handleMoreIconClick={() => {}} 
                 moreButtonRef={null} 
@@ -28,7 +34,9 @@ describe("FieldLocationIcon", () => {
 
     it("should not render fieldlocation icon when we don't have data in fieldLocationData", () => {
         const { queryByTestId } = render(
-            <FieldLocationIcon 
+            <FieldLocationIcon
+                domEditStack={[]}
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
                 fieldLocationData={{ apps: [] }} 
                 multipleFieldToolbarButtonClasses="test-class" 
                 handleMoreIconClick={() => {}} 
@@ -67,6 +75,10 @@ describe("FieldLocationIcon", () => {
 
             const { container } = await asyncRender(
                 <FieldLocationIcon
+                domEditStack={[]}
+                    fieldMetadata={extractDetailsFromCslp(
+                        "page.entry.en-us.title"
+                    )}
                     fieldLocationData={mockFieldLocationData}
                     multipleFieldToolbarButtonClasses="mock-button-class"
                     handleMoreIconClick={mockHandleMoreIconClick}
@@ -103,6 +115,10 @@ describe("FieldLocationIcon", () => {
 
             const { container } = await asyncRender(
                 <FieldLocationIcon
+                domEditStack={[]}
+                    fieldMetadata={extractDetailsFromCslp(
+                        "page.entry.en-us.title"
+                    )}
                     fieldLocationData={mockFieldLocationData}
                     multipleFieldToolbarButtonClasses="mock-button-class"
                     handleMoreIconClick={mockHandleMoreIconClick}

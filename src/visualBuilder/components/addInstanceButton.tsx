@@ -10,6 +10,9 @@ import { Signal } from "@preact/signals";
 import { isFieldLockRefused } from "../utils/fieldLockRefused";
 import {
     getPeerLockForContainer,
+    getEntryEditRestrictionForField,
+    isFieldBlockedByAutoDraft,
+    isFieldLockInfoPending,
     peerLockMessage,
 } from "../utils/fieldLockIndicator";
 import { subscribeEntryFieldLockInfo } from "../utils/fieldLockStore";
@@ -36,14 +39,30 @@ function AddInstanceButtonComponent(
     const [containerPeerLock, setContainerPeerLock] = useState(() =>
         getPeerLockForContainer(fieldMetadata)
     );
+    const [lockInfoPending, setLockInfoPending] = useState(() =>
+        isFieldLockInfoPending(fieldMetadata)
+    );
+    const [restrictionReason, setRestrictionReason] = useState(() =>
+        getEntryEditRestrictionForField(fieldMetadata)
+    );
     useEffect(() => {
-        const update = () =>
+        const update = () => {
+            setLockInfoPending(isFieldLockInfoPending(fieldMetadata));
             setContainerPeerLock(getPeerLockForContainer(fieldMetadata));
+            setRestrictionReason(
+                getEntryEditRestrictionForField(fieldMetadata)
+            );
+        };
         update();
         return subscribeEntryFieldLockInfo(update);
     }, [fieldMetadata]);
 
     const onClick = async (event: MouseEvent) => {
+        if (
+            isFieldBlockedByAutoDraft(fieldMetadata) ||
+            getPeerLockForContainer(fieldMetadata)
+        )
+            return;
         loading.value = true;
         let response: unknown;
         try {
@@ -62,6 +81,11 @@ function AddInstanceButtonComponent(
             props.onFieldLockRefused();
             return;
         }
+        if (
+            isFieldBlockedByAutoDraft(fieldMetadata) ||
+            getPeerLockForContainer(fieldMetadata)
+        )
+            return;
         props.onClick(event);
     };
 
@@ -86,15 +110,20 @@ function AddInstanceButtonComponent(
         ? props.value.length >= maxInstances
         : false;
     const disabled =
-        loading.value || isMaxInstances || Boolean(containerPeerLock);
+        lockInfoPending ||
+        loading.value ||
+        isMaxInstances ||
+        Boolean(containerPeerLock) ||
+        Boolean(restrictionReason);
 
     return (
         <button
             className={buttonClassName}
             data-tooltip={
-                containerPeerLock
+                restrictionReason ??
+                (containerPeerLock
                     ? peerLockMessage(containerPeerLock)
-                    : "Add section"
+                    : "Add section")
             }
             data-testid="visual-builder-add-instance-button"
             disabled={disabled}

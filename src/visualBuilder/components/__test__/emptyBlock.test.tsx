@@ -37,6 +37,7 @@ describe("EmptyBlock", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(isFieldBlockedByAutoDraft).mockReturnValue(false);
     });
 
     afterEach(() => {
@@ -150,9 +151,10 @@ describe("EmptyBlock", () => {
     });
 
     test("adds nothing when a peer holds the field or the entry is restricted", async () => {
-        (isFieldBlockedByAutoDraft as any).mockReturnValueOnce(true);
+        vi.mocked(isFieldBlockedByAutoDraft).mockReturnValue(true);
 
         const { getByTestId } = render(<EmptyBlock details={mockDetails} />);
+        expect(getByTestId("visual-builder__empty-block-add-button")).toBeDisabled();
         fireEvent.click(getByTestId("visual-builder__empty-block-add-button"));
 
         await waitFor(() => expect(isFieldBlockedByAutoDraft).toHaveBeenCalled());

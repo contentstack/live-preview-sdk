@@ -1,3 +1,4 @@
+import { cleanInlineEditing } from "./enableInlineEditing";
 import { VisualBuilder } from "..";
 import { VisualBuilderCslpEventDetails } from "../types/visualBuilder.types";
 import { VISUAL_BUILDER_FIELD_TYPE_ATTRIBUTE_KEY } from "./constants";
@@ -7,7 +8,7 @@ import { getFieldType } from "./getFieldType";
 import { handleFieldInput, handleFieldKeyDown } from "./handleFieldMouseDown";
 import { isFieldDisabled } from "./isFieldDisabled";
 import {
-    getEntryEditRestrictionForField,
+    isFieldBlockedByAutoDraft,
     waitForEntryLockInfo,
 } from "./fieldLockIndicator";
 import {
@@ -73,12 +74,7 @@ export async function handleIndividualFields(
             resolvedVariantPermissions,
             entryAcl,
             entryWorkflowStageDetails
-        ).isDisabled || Boolean(getEntryEditRestrictionForField(fieldMetadata));
-
-    editableElement.setAttribute(
-        VISUAL_BUILDER_FIELD_TYPE_ATTRIBUTE_KEY,
-        fieldType
-    );
+        ).isDisabled || isFieldBlockedByAutoDraft(fieldMetadata);
 
     // Select skips add buttons: they would patch a { $fieldValue } item into its plain array.
     // Taxonomy keeps them: the editor opens its term picker on add-instance.
@@ -110,6 +106,11 @@ export async function handleIndividualFields(
     if (disabled) {
         return;
     }
+    editableElement.setAttribute(
+        VISUAL_BUILDER_FIELD_TYPE_ATTRIBUTE_KEY,
+        fieldType
+    );
+
     handleInlineEditableField({
         fieldType,
         fieldSchema,
@@ -126,6 +127,7 @@ export function cleanIndividualFieldResidual(elements: {
     focusedToolbar: HTMLDivElement | null;
     resizeObserver: ResizeObserver;
 }): void {
+    cleanInlineEditing();
     const { overlayWrapper, visualBuilderContainer, focusedToolbar } = elements;
 
     removeAddInstanceButtons(

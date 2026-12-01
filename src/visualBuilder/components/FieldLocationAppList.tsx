@@ -1,3 +1,5 @@
+import { isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
+import type { CslpData as FieldMetadata } from "../../cslp/types/cslp.types";
 import React, { useState, useEffect, useMemo } from "preact/compat";
 import { EmptyAppIcon } from "./icons/EmptyAppIcon";
 import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types";
@@ -28,6 +30,7 @@ interface App {
 }
 
 interface FieldLocationAppListProps {
+    fieldMetadata: FieldMetadata;
     apps: App[];
     position: "left" | "right";
     toolbarRef: React.RefObject<HTMLDivElement>;
@@ -47,6 +50,7 @@ export const FieldLocationAppList = ({
     position,
     toolbarRef,
     domEditStack,
+    fieldMetadata,
     setDisplayAllApps,
 }: FieldLocationAppListProps) => {
     const remainingApps = apps.filter((app, index) => index !== 0);
@@ -64,6 +68,7 @@ export const FieldLocationAppList = ({
     }, [search, remainingApps]);
 
     const handleAppClick = (app: App) => {
+        if (isFieldBlockedByAutoDraft(fieldMetadata)) return;
         visualBuilderPostMessage?.send(
             VisualBuilderPostMessageEvents.FIELD_LOCATION_SELECTED_APP,
             {

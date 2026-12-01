@@ -1,3 +1,4 @@
+import { isFieldBlockedByAutoDraft } from "../../utils/fieldLockIndicator";
 import classNames from "classnames";
 import React, { useRef, useEffect } from "preact/compat";
 import { visualBuilderStyles } from "../../visualBuilder.style";
@@ -28,6 +29,7 @@ interface FieldRevertComponentProps {
     isOpen: boolean;
     closeDropdown: () => void;
     variantStatus?: IVariantStatus;
+    disabled?: boolean;
 }
 
 interface IItem {
@@ -67,6 +69,7 @@ export const FieldRevertComponent = (props: FieldRevertComponentProps) => {
         variantStatus = BASE_VARIANT_STATUS,
         isOpen,
         closeDropdown,
+        disabled,
     } = props;
 
     const getDropdownItems = () => {
@@ -136,6 +139,7 @@ export const FieldRevertComponent = (props: FieldRevertComponentProps) => {
     const dropdownItems = getDropdownItems();
 
     function handleOnClick(item: IItem) {
+        if (disabled || isFieldBlockedByAutoDraft(fieldMetadata)) return;
         const { fieldDataName, action } = item;
         visualBuilderPostMessage?.send("send-variant-revert-action-trigger", {
             fieldDataName,
@@ -154,7 +158,7 @@ export const FieldRevertComponent = (props: FieldRevertComponentProps) => {
             )}
             onClick={(e) => e.stopPropagation()}
         >
-            {isOpen && (
+            {isOpen && !disabled && (
                 <div
                     data-testid="variant-field-revert-component__dropdown-content"
                     className={classNames(
@@ -197,6 +201,9 @@ export const VariantRevertDropdown = (props: any) => {
         variantStatus = BASE_VARIANT_STATUS,
         disabled,
     } = props;
+    useEffect(() => {
+        if (disabled) closeDropdown();
+    }, [disabled, closeDropdown]);
     const dropdownRef = useRef<HTMLDivElement>(null);
     useHandleOutsideClick(dropdownRef, closeDropdown);
     const hasDropdownItems = Object.values(variantStatus).some(

@@ -26,6 +26,8 @@ vi.mock("../visualBuilderPostMessage", () => ({
 
 const mockPostMessage = visualBuilderPostMessage as MockedObject<EventManager>;
 
+import { VisualBuilder } from "../..";
+
 const scope = { entryUid: "entry1", locale: "en-us" };
 
 const meta = (over: Record<string, unknown> = {}) =>
@@ -41,9 +43,46 @@ const meta = (over: Record<string, unknown> = {}) =>
 beforeEach(() => {
     vi.clearAllMocks();
     clearAllEntryFieldLockInfo();
+    VisualBuilder.VisualBuilderGlobalState.value.variant = null;
 });
 
 describe("getEntryEditRestrictionForField", () => {
+    it.each([undefined, "inherited-variant"])(
+        "blocks an inherited field in the active locked variant (%s)",
+        (variant) => {
+            VisualBuilder.VisualBuilderGlobalState.value.variant =
+                "active-variant";
+            setEntryEditRestriction(
+                { ...scope, variantUid: "active-variant" },
+                "entryLocked"
+            );
+            expect(getEntryEditRestrictionForField(meta({ variant }))).toBe(
+                ENTRY_RESTRICTION_MESSAGES.entryLocked
+            );
+            expect(
+                getEntryEditRestrictionForField(
+                    meta({ entry_uid: "other", variant })
+                )
+            ).toBeNull();
+            expect(
+                getEntryEditRestrictionForField(
+                    meta({ locale: "fr-fr", variant })
+                )
+            ).toBeNull();
+        }
+    );
+
+    it("prefers a hard base restriction to a softer field-variant restriction", () => {
+        setEntryEditRestriction(scope, "entryLocked");
+        setEntryEditRestriction(
+            { ...scope, variantUid: "v1" },
+            "unsavedVariant"
+        );
+        expect(getEntryEditRestrictionForField(meta({ variant: "v1" }))).toBe(
+            ENTRY_RESTRICTION_MESSAGES.entryLocked
+        );
+    });
+
     it("returns the older-version message for a restricted entry", () => {
         setEntryEditRestriction(scope, "olderVersion");
         expect(getEntryEditRestrictionForField(meta())).toBe(

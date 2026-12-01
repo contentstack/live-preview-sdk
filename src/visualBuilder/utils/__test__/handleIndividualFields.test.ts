@@ -32,6 +32,7 @@ vi.mock("../updateFocussedState");
 vi.mock("../visualBuilderPostMessage");
 
 describe("handleIndividualFields", () => {
+    afterEach(clearAllEntryFieldLockInfo);
     let eventDetails: VisualBuilderCslpEventDetails;
     let elements: {
         visualBuilderContainer: HTMLDivElement;
@@ -62,6 +63,27 @@ describe("handleIndividualFields", () => {
         };
 
         vi.clearAllMocks();
+    });
+
+    it("does not stamp an editable field type on a hard-restricted field", async () => {
+        clearAllEntryFieldLockInfo();
+        setEntryEditRestriction(
+            { entryUid: "entryUid", locale: "en-us" },
+            "entryLocked"
+        );
+        vi.mocked(FieldSchemaMap.getFieldSchema).mockResolvedValue({
+            data_type: "text",
+        } as never);
+        vi.mocked(getFieldData).mockResolvedValue("Accepted");
+        vi.mocked(getFieldType).mockReturnValue(FieldDataType.SINGLELINE);
+        vi.mocked(isFieldDisabled).mockReturnValue({ isDisabled: false, reason: "" });
+        await handleIndividualFields(eventDetails, elements);
+        expect(
+            eventDetails.editableElement.hasAttribute(
+                VISUAL_BUILDER_FIELD_TYPE_ATTRIBUTE_KEY
+            )
+        ).toBe(false);
+        clearAllEntryFieldLockInfo();
     });
 
     it("should handle individual fields correctly", async () => {
