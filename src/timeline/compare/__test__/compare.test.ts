@@ -40,7 +40,9 @@ describe("handleWebCompare", () => {
             const handler = onSpy.mock.calls.find(
                 ([event]) => event === timelinePostMessageEvents.DIFF_VALUE
             )![1] as (event: any) => Promise<unknown>;
-            await handler({ data: { diff: { [CSLP]: html }, type: "compare" } });
+            await handler({
+                data: { diff: { [CSLP]: html }, type: "compare" },
+            });
             return document.querySelector(`[data-cslp="${CSLP}"]`)!;
         }
 
@@ -53,7 +55,9 @@ describe("handleWebCompare", () => {
         });
 
         test("removes event handler attributes from diff HTML", async () => {
-            const element = await sendDiff("<img src=x onerror=\"window.ran=1\">");
+            const element = await sendDiff(
+                '<img src=x onerror="window.ran=1">'
+            );
             expect(element.querySelector("img")?.hasAttribute("onerror")).toBe(
                 false
             );
