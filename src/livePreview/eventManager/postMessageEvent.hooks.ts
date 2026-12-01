@@ -47,6 +47,15 @@ export function useHistoryPostMessageEvent(): void {
     );
 }
 
+function isHttpUrl(value: string): boolean {
+    try {
+        const { protocol } = new URL(value);
+        return protocol === "http:" || protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Registers a post message event listener for updating the entry in the live preview.
  */
@@ -113,7 +122,7 @@ export function useOnEntryUpdatePostMessageEvent(): void {
                     }
 
                     // This section will run when the URL of the page changes
-                    if (event_type === OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE && event.data.url) {
+                    if (event_type === OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE && event.data.url && isHttpUrl(event.data.url)) {
                         window.location.href = event.data.url;
                     }
                 }

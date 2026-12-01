@@ -371,6 +371,56 @@ describe("postMessageEvent.hooks", () => {
                 expect(mockWindow.location.href).toBe("https://newdomain.com/new-page");
             });
 
+            it.each([
+                ["javascript:", "javascript:alert(1)"],
+                ["data:", "data:text/html,<p>hi</p>"],
+                ["unparsable", "not a url"],
+            ])("should ignore %s URLs", (_label, url) => {
+                const originalHref = mockWindow.location.href;
+                const eventData: OnChangeLivePreviewPostMessageEventData = {
+                    hash: "test-hash",
+                    url,
+                    _metadata: {
+                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
+                    },
+                };
+
+                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
+                callback({ data: eventData });
+
+                expect(mockWindow.location.href).toBe(originalHref);
+            });
+
+            it("should navigate to https URLs", () => {
+                const eventData: OnChangeLivePreviewPostMessageEventData = {
+                    hash: "test-hash",
+                    url: "https://newdomain.com/secure-page",
+                    _metadata: {
+                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
+                    },
+                };
+
+                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
+                callback({ data: eventData });
+
+                expect(mockWindow.location.href).toBe("https://newdomain.com/secure-page");
+            });
+
+            it("should navigate to http URLs", () => {
+                const eventData: OnChangeLivePreviewPostMessageEventData = {
+                    hash: "test-hash",
+                    url: "http://newdomain.com/new-page",
+                    _metadata: {
+                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
+                    },
+                };
+
+                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
+                callback({ data: eventData });
+
+                expect(mockWindow.location.href).toBe("http://newdomain.com/new-page");
+            });
+
             it("should not navigate when URL_CHANGE event type is present but url is not provided", () => {
                 const originalHref = mockWindow.location.href;
                 const eventData: OnChangeLivePreviewPostMessageEventData = {

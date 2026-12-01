@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import timelinePostMessage from "../timelinePostMessage/timelinePostMessage";
 import { timelinePostMessageEvents } from "../timelinePostMessage/timelinePostMessage.constant";
 import { compareGlobalStyles } from "./compare.style";
@@ -115,7 +116,9 @@ export function handleWebCompare() {
             if (voidElements.has(element.tagName.toLowerCase())) {
                 element.classList.add(`cs-compare__void--${operation}`);
             } else {
-                element.innerHTML = diff[path];
+                element.innerHTML = DOMPurify.sanitize(diff[path], {
+                    ADD_TAGS: [DIFF_WRAPPER],
+                });
             }
         };
 
