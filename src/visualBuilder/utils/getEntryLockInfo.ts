@@ -32,6 +32,17 @@ export async function getEntryLockInfo(
             error?: boolean;
         }>(VisualBuilderPostMessageEvents.GET_ENTRY_LOCK_INFO, { ...scope });
 
+        // An older parent omits the field; it cannot have restrictions, so skip the seed.
+        // Seeded even on a failed read: the restrictions come from the parent's own state, and a
+        // locked entry must not look editable until the next retry (DRFT-1014).
+        if (response?.editRestrictions) {
+            seedEntryEditRestrictions(
+                scope.entryUid,
+                response.editRestrictions,
+                restrictionSeqBeforeRequest
+            );
+        }
+
         // The parent flags a genuine fetch failure with `error: true` (not an
         // empty map), so a transient blip is retried instead of being cached as
         // "no locks" for the rest of the session.
@@ -40,14 +51,6 @@ export async function getEntryLockInfo(
         }
 
         const fieldLockInfo = response.fieldLockInfo;
-        // An older parent omits the field; it cannot have restrictions, so skip the seed.
-        if (response.editRestrictions) {
-            seedEntryEditRestrictions(
-                scope.entryUid,
-                response.editRestrictions,
-                restrictionSeqBeforeRequest
-            );
-        }
         // Only seed the mirror if no delta updated this scope during the
         // round-trip; a delta that arrived meanwhile is fresher than this
         // snapshot, so keep it.
