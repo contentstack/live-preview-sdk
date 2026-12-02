@@ -37,7 +37,7 @@ const SANITIZE_CONFIG = {
     },
 };
 
-const originalHtml = new Map<Element, string>();
+const originalHtml = new WeakMap<Element, string>();
 
 let isWebCompareRegistered = false;
 
@@ -144,12 +144,12 @@ export function handleWebCompare() {
 
 
     timelinePostMessage?.on(timelinePostMessageEvents.REMOVE_DIFF, async () => {
-        for (const [element, html] of originalHtml) {
-            if (element.isConnected) {
-                element.innerHTML = html;
-            }
+        for (const element of document.querySelectorAll("[data-cslp]")) {
+            const html = originalHtml.get(element);
+            if (html === undefined) continue;
+            element.innerHTML = html;
+            originalHtml.delete(element);
         }
-        originalHtml.clear();
         const elements = Array.from(document.querySelectorAll("cs-compare"));
         for (const element of elements) {
             const parent = element.parentElement!;

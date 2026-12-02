@@ -276,6 +276,28 @@ describe("handleWebCompare", () => {
                 await removeDiff();
                 expect(element.innerHTML).toBe("<b>original</b>");
             });
+
+            test("restores an element whose diff markup carries a data-cslp attribute", async () => {
+                const { element, showDiff, removeDiff } =
+                    await setup("<b>original</b>");
+                await showDiff(`<span data-cslp="${CSLP}.nested">new</span>`);
+                expect(element.querySelector("[data-cslp]")).not.toBeNull();
+                await removeDiff();
+                expect(element.innerHTML).toBe("<b>original</b>");
+            });
+
+            test("restores the true original when an element was detached during an earlier remove-diff", async () => {
+                const { element, showDiff, removeDiff } =
+                    await setup("<b>original</b>");
+                await showDiff("<i>first</i>");
+                const parent = element.parentElement!;
+                element.remove();
+                await removeDiff();
+                parent.appendChild(element);
+                await showDiff("<i>second</i>");
+                await removeDiff();
+                expect(element.innerHTML).toBe("<b>original</b>");
+            });
         });
     });
 });
