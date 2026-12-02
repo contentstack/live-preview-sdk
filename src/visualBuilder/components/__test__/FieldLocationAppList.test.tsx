@@ -1,3 +1,4 @@
+import { extractDetailsFromCslp } from "../../../cslp";
 import React from "preact/compat";
 import { render, fireEvent, screen } from "@testing-library/preact";
 import { FieldLocationAppList } from "../FieldLocationAppList";
@@ -104,7 +105,9 @@ describe("FieldLocationAppList", () => {
     });
 
     it("should render the app list with search input", () => {
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         expect(screen.getByPlaceholderText("Search for Apps")).toBeInTheDocument();
         expect(screen.getByText("Second App")).toBeInTheDocument();
@@ -112,7 +115,9 @@ describe("FieldLocationAppList", () => {
     });
 
     it("should not render the first app (index 0)", () => {
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         expect(screen.queryByText("First App")).not.toBeInTheDocument();
         expect(screen.getByText("Second App")).toBeInTheDocument();
@@ -120,7 +125,9 @@ describe("FieldLocationAppList", () => {
     });
 
     it("should filter apps when searching", () => {
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         const searchInput = screen.getByPlaceholderText("Search for Apps");
         fireEvent.input(searchInput, { target: { value: "Second" } });
@@ -130,7 +137,9 @@ describe("FieldLocationAppList", () => {
     });
 
     it("should show no results message when search has no matches", () => {
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         const searchInput = screen.getByPlaceholderText("Search for Apps");
         fireEvent.input(searchInput, { target: { value: "NonExistent" } });
@@ -142,7 +151,9 @@ describe("FieldLocationAppList", () => {
 
     it("should send event when app is clicked", () => {
         const mockSetDisplayAllApps = vi.fn();
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={mockSetDisplayAllApps} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={mockSetDisplayAllApps} displayAllApps={true} />);
 
         const secondApp = screen.getByText("Second App");
         fireEvent.click(secondApp);
@@ -156,7 +167,9 @@ describe("FieldLocationAppList", () => {
 
     it("should close the app list when an app is selected", () => {
         const mockSetDisplayAllApps = vi.fn();
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={mockSetDisplayAllApps} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={mockSetDisplayAllApps} displayAllApps={true} />);
 
         const secondApp = screen.getByText("Second App");
         fireEvent.click(secondApp);
@@ -169,6 +182,7 @@ describe("FieldLocationAppList", () => {
     it("should apply correct CSS classes for right position", () => {
         const { container } = render(
             <FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
                 apps={mockApps}
                 position="right"
                 toolbarRef={mockToolbarRef}
@@ -184,6 +198,7 @@ describe("FieldLocationAppList", () => {
     it("should apply correct CSS classes and left position style for left position", () => {
         const { container } = render(
             <FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
                 apps={mockApps}
                 position="left"
                 toolbarRef={mockToolbarRef}
@@ -199,14 +214,18 @@ describe("FieldLocationAppList", () => {
   
     it("should handle single app (which gets filtered out)", () => {
         const singleApp = [mockApps[0]];
-        render(<FieldLocationAppList apps={singleApp} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={singleApp} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         expect(screen.getByText("No matching results found!")).toBeInTheDocument();
         expect(screen.queryByText("First App")).not.toBeInTheDocument();
     });
 
     it("should handle case-insensitive search", () => {
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         const searchInput = screen.getByPlaceholderText("Search for Apps");
         fireEvent.input(searchInput, { target: { value: "second" } });
@@ -216,7 +235,9 @@ describe("FieldLocationAppList", () => {
     });
 
     it("should clear search results when search input is cleared", () => {
-        render(<FieldLocationAppList apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
+        render(<FieldLocationAppList
+                fieldMetadata={extractDetailsFromCslp("page.entry.en-us.title")}
+                apps={mockApps} position="right" toolbarRef={mockToolbarRef} domEditStack={[]} setDisplayAllApps={() => {}} displayAllApps={true} />);
 
         const searchInput = screen.getByPlaceholderText("Search for Apps");
 

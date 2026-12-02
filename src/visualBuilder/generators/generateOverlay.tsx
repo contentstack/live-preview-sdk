@@ -1,3 +1,4 @@
+import { isFieldWriteBlocked } from "../utils/fieldLockIndicator";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp/cslpdata";
 import { cleanIndividualFieldResidual } from "../utils/handleIndividualFields";
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
@@ -183,12 +184,14 @@ export function sendFieldEvent(options: ISendFieldEventParams): void {
         }
 
         const fieldMetadata = extractDetailsFromCslp(cslpData);
+        if (isFieldWriteBlocked(fieldMetadata)) return;
 
         FieldSchemaMap.getFieldSchema(
             fieldMetadata.content_type_uid,
             fieldMetadata.fieldPath
         )
             .then((fieldSchema) => {
+                if (isFieldWriteBlocked(fieldMetadata)) return;
                 if (fieldSchema) {
                     const fieldType = getFieldType(fieldSchema);
                     if (fieldType && fieldType === FieldDataType.MULTILINE) {
@@ -204,6 +207,7 @@ export function sendFieldEvent(options: ISendFieldEventParams): void {
                 }
             })
             .finally(() => {
+                if (isFieldWriteBlocked(fieldMetadata)) return;
                 visualBuilderPostMessage?.send(eventType, {
                     data,
                     fieldMetadata,

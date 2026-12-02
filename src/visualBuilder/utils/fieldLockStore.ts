@@ -53,6 +53,8 @@ export interface EntryLockScope extends EntryLockScopeParts {
     contentTypeUid: string;
 }
 
+const pendingLockInfo = new Set<string>();
+
 const store = new Map<string, EntryFieldLockInfo>();
 const restrictions = new Map<string, EntryEditRestriction>();
 // Write sequence per restricted scope, so a late snapshot does not undo a newer update.
@@ -95,6 +97,19 @@ export function entryLockScopeKey({
     return `${entryUid}.${locale}${variantUid ? `.${variantUid}` : ""}`;
 }
 
+export const isEntryLockInfoPending = (scope: EntryLockScopeParts): boolean =>
+    pendingLockInfo.has(entryLockScopeKey(scope));
+
+export const setEntryLockInfoPending = (
+    scope: EntryLockScopeParts,
+    pending: boolean
+): void => {
+    const key = entryLockScopeKey(scope);
+    if (pending) pendingLockInfo.add(key);
+    else pendingLockInfo.delete(key);
+    notifyLockListeners();
+};
+
 export function getEntryFieldLockVersion(scope: EntryLockScopeParts): number {
     return scopeVersions.get(entryLockScopeKey(scope)) ?? 0;
 }
@@ -116,6 +131,7 @@ export function getEntryFieldLockInfo(
 }
 
 export function clearAllEntryFieldLockInfo(): void {
+    pendingLockInfo.clear();
     store.clear();
     scopeVersions.clear();
     restrictions.clear();

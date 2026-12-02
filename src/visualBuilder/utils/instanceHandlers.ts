@@ -1,8 +1,17 @@
+import {
+    isFieldWriteBlocked,
+    getPeerLockForContainer,
+} from "./fieldLockIndicator";
 import visualBuilderPostMessage from "./visualBuilderPostMessage";
 import { VisualBuilderPostMessageEvents } from "./../utils/types/postMessage.types";
 import { CslpData } from "../../cslp/types/cslp.types";
 
 export function handleDeleteInstance(fieldMetadata: CslpData): void {
+    if (
+        isFieldWriteBlocked(fieldMetadata) ||
+        getPeerLockForContainer(fieldMetadata)
+    )
+        return;
     visualBuilderPostMessage
         ?.send(VisualBuilderPostMessageEvents.DELETE_INSTANCE, {
             data:
@@ -18,7 +27,11 @@ export function handleMoveInstance(
     fieldMetadata: CslpData,
     direction: "previous" | "next"
 ): void {
-    //TODO: Disable first and last instance move
+    if (
+        isFieldWriteBlocked(fieldMetadata) ||
+        getPeerLockForContainer(fieldMetadata)
+    )
+        return;
     visualBuilderPostMessage
         ?.send(VisualBuilderPostMessageEvents.MOVE_INSTANCE, {
             data:

@@ -21,6 +21,11 @@ vi.mock("../../utils/fieldSchemaMap", () => ({
     },
 }));
 
+import {
+    clearAllEntryFieldLockInfo,
+    setEntryEditRestriction,
+} from "../../utils/fieldLockStore";
+
 vi.spyOn(cslpdata, "extractDetailsFromCslp");
 
 describe("sendFieldEvent", () => {
@@ -43,6 +48,7 @@ describe("sendFieldEvent", () => {
     afterEach(() => {
         document.body.innerHTML = "";
         vi.clearAllMocks();
+        clearAllEntryFieldLockInfo();
     });
 
     it("should return early and not send event when data-cslp attribute is invalid", () => {
@@ -57,6 +63,33 @@ describe("sendFieldEvent", () => {
         expect(FieldSchemaMap.getFieldSchema).not.toHaveBeenCalled();
         expect(visualBuilderPostMessage?.send).not.toHaveBeenCalled();
     });
+
+    it.each([
+        VisualBuilderPostMessageEvents.SYNC_FIELD,
+        VisualBuilderPostMessageEvents.UPDATE_FIELD,
+    ] as const)(
+        "refuses %s when the entry locks during the schema read",
+        async (eventType) => {
+            previousSelectedEditableDOM.setAttribute(
+                "data-cslp",
+                "page.locked.en-us.title"
+            );
+            let resolveSchema!: (schema: never) => void;
+            vi.mocked(FieldSchemaMap.getFieldSchema).mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveSchema = resolve;
+                })
+            );
+            sendFieldEvent({ visualBuilderContainer, eventType });
+            setEntryEditRestriction(
+                { entryUid: "locked", locale: "en-us" },
+                "entryLocked"
+            );
+            resolveSchema({ data_type: "text" } as never);
+            await new Promise<void>((resolve) => setTimeout(resolve, 0));
+            expect(visualBuilderPostMessage!.send).not.toHaveBeenCalled();
+        }
+    );
 
     const setupMultilineField = () => {
         previousSelectedEditableDOM.setAttribute(

@@ -45,6 +45,8 @@ import { FieldLocationIcon } from "./FieldLocationIcon";
 import { WorkflowStageDetails } from "../utils/getWorkflowStageDetails";
 import {
     getEntryEditRestrictionForField,
+    isFieldWriteBlocked,
+    isFieldLockInfoPending,
     getPeerLockForContainer,
     peerLockMessage,
 } from "../utils/fieldLockIndicator";
@@ -99,6 +101,7 @@ async function sendReplaceRequest(
 }
 
 function handleReplaceAsset(fieldMetadata: CslpData, hideOverlay: () => void) {
+    if (isFieldWriteBlocked(fieldMetadata)) return;
     // TODO avoid sending whole fieldMetadata
     return sendReplaceRequest(
         fieldMetadata,
@@ -116,6 +119,7 @@ function handleReplaceReference(
     fieldMetadata: CslpData,
     hideOverlay: () => void
 ) {
+    if (isFieldWriteBlocked(fieldMetadata)) return;
     const isMultipleInstance =
         fieldMetadata.multipleFieldMetadata.index > -1 &&
         fieldMetadata.fieldPathWithIndex ===
@@ -144,6 +148,7 @@ function handleReplaceReference(
 }
 
 function handleEdit(fieldMetadata: CslpData) {
+    if (isFieldWriteBlocked(fieldMetadata)) return;
     visualBuilderPostMessage?.send(
         VisualBuilderPostMessageEvents.OPEN_FIELD_EDIT_MODAL,
         { fieldMetadata }
@@ -205,6 +210,9 @@ function FieldToolbarComponent(
     let isTagsField = false;
     const APP_LIST_MIN_WIDTH = 230;
 
+    const [lockInfoPending, setLockInfoPending] = useState(() =>
+        isFieldLockInfoPending(fieldMetadata)
+    );
     const [restrictionReason, setRestrictionReason] = useState(() =>
         getEntryEditRestrictionForField(fieldMetadata)
     );
@@ -213,6 +221,7 @@ function FieldToolbarComponent(
     );
     useEffect(() => {
         const update = () => {
+            setLockInfoPending(isFieldLockInfoPending(fieldMetadata));
             setRestrictionReason(getEntryEditRestrictionForField(fieldMetadata));
             setContainerPeerLock(getPeerLockForContainer(fieldMetadata));
         };
@@ -224,7 +233,9 @@ function FieldToolbarComponent(
         ? peerLockMessage(containerPeerLock)
         : null;
 
-    let disableFieldActions = Boolean(restrictionReason);
+    // Without the pending lock read: comments stay available while it is in flight.
+    let disabledByField = Boolean(restrictionReason);
+    let disableFieldActions = lockInfoPending || disabledByField;
     let isCustomFieldMultipleInstance = false;
     let isCustomFieldWholeMultiple = false;
     if (fieldSchema) {
@@ -238,7 +249,8 @@ function FieldToolbarComponent(
             entryPermissions,
             entryWorkflowStageDetails,
         );
-        disableFieldActions = isDisabled || Boolean(restrictionReason);
+        disabledByField = isDisabled || Boolean(restrictionReason);
+        disableFieldActions = lockInfoPending || disabledByField;
 
         fieldType = getFieldType(fieldSchema);
 
@@ -290,13 +302,20 @@ function FieldToolbarComponent(
         // }
     }
 
-    const domEditStack=getDOMEditStack(eventDetails.editableElement) as CslpDataUtil[]
+    useEffect(() => {
+        if (!disableFieldActions) return;
+        setDisplayAllApps(false);
+        setIsOpenVariantRevert(false);
+    }, [disableFieldActions]);
 
+    const domEditStack=getDOMEditStack(eventDetails.editableElement) as CslpDataUtil[];
 
     const invertTooltipPosition =
         targetElement.getBoundingClientRect().top <= TOOLTIP_TOP_EDGE_BUFFER;
 
     const handleMoreIconClick = () => {
+        if (disableFieldActions || isFieldWriteBlocked(fieldMetadata))
+            return;
         if (toolbarRef.current) {
             const rect = toolbarRef.current.getBoundingClientRect();
             const spaceRight = window.innerWidth - rect.right;
@@ -434,6 +453,8 @@ function FieldToolbarComponent(
     );
 
     const toggleVariantDropdown = () => {
+        if (disableFieldActions || isFieldWriteBlocked(fieldMetadata))
+            return;
         setIsOpenVariantRevert(!isOpenVariantRevert);
     };
 
@@ -705,7 +726,7 @@ function FieldToolbarComponent(
                                 {isModalEditable ? editButton : null}
                                 {isReplaceAllowed ? replaceButton : null}
                                 {formButton}
-                                {fieldSchema && !disableFieldActions ? (
+                                {fieldSchema && !disabledByField ? (
                                     <CommentIcon
                                         fieldMetadata={fieldMetadata}
                                         fieldSchema={fieldSchema}
@@ -719,6 +740,7 @@ function FieldToolbarComponent(
 
                         {!disableFieldActions && (
                             <FieldLocationIcon
+                                fieldMetadata={fieldMetadata}
                                 fieldLocationData={fieldLocationData}
                                 multipleFieldToolbarButtonClasses={
                                     multipleFieldToolbarButtonClasses
@@ -732,8 +754,9 @@ function FieldToolbarComponent(
                     </>
                 </div>
             </div>
-            {displayAllApps && (
+            {displayAllApps && !disableFieldActions && (
                 <FieldLocationAppList
+                    fieldMetadata={fieldMetadata}
                     toolbarRef={toolbarRef}
                     apps={fieldLocationData?.apps || ([] as any[])}
                     position={appListPosition}

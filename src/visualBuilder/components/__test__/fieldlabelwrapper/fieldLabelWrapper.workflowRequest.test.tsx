@@ -1,4 +1,9 @@
-import { render, waitFor, act, findByTestId, screen } from "@testing-library/preact";
+import {
+    clearAllEntryFieldLockInfo,
+    setEntryEditRestriction,
+} from "../../../utils/fieldLockStore";
+import { render, waitFor, act, findByTestId, screen,
+} from "@testing-library/preact";
 import { fireEvent } from "@testing-library/preact";
 import FieldLabelWrapperComponent from "../../fieldLabelWrapper";
 import { VisualBuilderCslpEventDetails } from "../../../types/visualBuilder.types";
@@ -297,8 +302,78 @@ describe("FieldLabelWrapperComponent — workflow request edit access", () => {
     });
 
     afterEach(() => {
+        clearAllEntryFieldLockInfo();
         FieldSchemaMap.clear();
         document.body.innerHTML = "";
+    });
+
+    it.each(["workflow", "link variant"])(
+        "replaces the %s CTA with the hard-lock reload message",
+        async (reason) => {
+            if (reason === "link variant") {
+                vi.mocked(
+                    fetchEntryPermissionsAndStageDetails
+                ).mockResolvedValue({
+                    ...workflowRequestEditAccessResponse,
+                    workflowStage: {
+                        permissions: { entry: { update: true } },
+                        stage: undefined,
+                    },
+                });
+                FieldSchemaMap.setFieldSchema(
+                    mockFieldMetadata.content_type_uid,
+                    {
+                        [mockFieldMetadata.fieldPath]: {
+                            ...singleLineFieldSchema,
+                            field_metadata: {
+                                isUnlinkedVariant: true,
+                                canLinkVariant: true,
+                            },
+                        } as never,
+                    }
+                );
+            }
+            const view = render(
+                <FieldLabelWrapperComponent
+                    fieldMetadata={mockFieldMetadata}
+                    eventDetails={mockEventDetails}
+                    parentPaths={[]}
+                    getParentEditableElement={mockGetParentEditable}
+                />
+            );
+            await waitFor(() =>
+                expect(
+                    view.getByText(
+                        reason === "workflow" ? "Request Edit Access" : /Click/
+                    )
+                ).toBeTruthy()
+            );
+            const staleAction = view.getByText(
+                reason === "workflow" ? "Request Edit Access" : /Click/
+            );
+            setEntryEditRestriction(
+                {
+                    entryUid: mockFieldMetadata.entry_uid,
+                    locale: mockFieldMetadata.locale,
+                },
+                "entryLocked"
+            );
+            fireEvent.click(staleAction);
+            expect(visualBuilderPostMessage!.send).not.toHaveBeenCalledWith(
+                reason === "workflow"
+                    ? VisualBuilderPostMessageEvents.OPEN_REQUEST_EDIT_ACCESS
+                    : VisualBuilderPostMessageEvents.OPEN_LINK_VARIANT_MODAL,
+                expect.anything()
+            );
+            await waitFor(() =>
+                expect(
+                    view.container.querySelector(
+                        '[data-tooltip="This entry was updated by someone else. Reload the entry to keep editing."]'
+                    )
+                ).toBeTruthy()
+            );
+            expect(view.queryByText("Request Edit Access")).toBeNull();
+            expect(view.queryByText(/Click here/)).toBeNull();
     });
 
     it("renders Request Edit Access and workflow tooltip class when canRequest", async () => {

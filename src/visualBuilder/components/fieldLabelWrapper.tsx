@@ -22,6 +22,7 @@ import { handleRevalidateFieldData } from "../eventManager/useRevalidateFieldDat
 import { RESULT_TYPES } from "../utils/constants";
 import {
     getEntryEditRestrictionForField,
+    getHardEntryEditRestrictionForField,
     getPeerLockForField,
     peerLockMessage,
 } from "../utils/fieldLockIndicator";
@@ -249,11 +250,19 @@ function FieldLabelWrapperComponent(
         const restrictionReason = getEntryEditRestrictionForField(
             props.fieldMetadata
         );
+        const hardRestrictionReason = getHardEntryEditRestrictionForField(
+            props.fieldMetadata
+        );
+        const workflowRequestUi = hardRestrictionReason
+            ? undefined
+            : base.workflowRequestUi;
         const effectiveDisabled =
             base.fieldDisabled || Boolean(restrictionReason) || Boolean(peerLock);
-        // Permission and workflow reasons win, then the entry restriction, then a peer lock.
+        // Hard restrictions replace permission and workflow CTAs with the reload reason.
         let effectiveReason = base.reason;
-        if (!base.fieldDisabled && restrictionReason) {
+        if (hardRestrictionReason) {
+            effectiveReason = hardRestrictionReason;
+        } else if (!base.fieldDisabled && restrictionReason) {
             effectiveReason = restrictionReason;
         } else if (!base.fieldDisabled && peerLock) {
             effectiveReason = peerLockMessage(peerLock);
@@ -261,15 +270,15 @@ function FieldLabelWrapperComponent(
         const usePlainDataTooltip =
             effectiveReason &&
             !effectiveReason.includes(DisableReason.CanLinkVariant) &&
-            base.workflowRequestUi == null;
+            workflowRequestUi == null;
         setCurrentField({
             text: base.text,
             contentTypeName: base.contentTypeName,
             icon: effectiveDisabled ? (
                 <FieldLabelDisabledIcon
                     reason={effectiveReason}
-                    {...(base.workflowRequestUi != null
-                        ? { workflowRequestUi: base.workflowRequestUi }
+                    {...(workflowRequestUi != null
+                        ? { workflowRequestUi }
                         : {})}
                     usePlainDataTooltip={Boolean(usePlainDataTooltip)}
                     onLinkVariant={base.handleLinkVariant}
@@ -377,6 +386,8 @@ function FieldLabelWrapperComponent(
                 entryWorkflowStageDetails,
             );
             const handleRequestEditAccess = async () => {
+                if (getHardEntryEditRestrictionForField(props.fieldMetadata))
+                    return;
                 try {
                     await visualBuilderPostMessage?.send(
                         VisualBuilderPostMessageEvents.OPEN_REQUEST_EDIT_ACCESS,
@@ -397,6 +408,8 @@ function FieldLabelWrapperComponent(
             };
 
             const handleLinkVariant = async () => {
+                if (getHardEntryEditRestrictionForField(props.fieldMetadata))
+                    return;
                 try {
                     if (fieldSchema.field_metadata?.canLinkVariant) {
                         const result = await visualBuilderPostMessage?.send<{
@@ -411,7 +424,13 @@ function FieldLabelWrapperComponent(
                         );
 
                         // If the modal was closed or linking failed, do nothing
-                        if (!result || result.type === RESULT_TYPES.ERROR) {
+                        if (
+                            getHardEntryEditRestrictionForField(
+                                props.fieldMetadata
+                            ) ||
+                            !result ||
+                            result.type === RESULT_TYPES.ERROR
+                        ) {
                             return;
                         }
 

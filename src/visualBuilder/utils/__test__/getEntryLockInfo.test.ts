@@ -18,6 +18,7 @@ import {
     clearAllEntryFieldLockInfo,
     subscribeEntryFieldLockInfo,
     getEntryFieldLockVersion,
+    getEntryEditRestriction,
     entryLockScopeKey,
     EntryLockScope,
     EntryFieldLockInfo,
@@ -95,6 +96,18 @@ describe("getEntryLockInfo", () => {
         // The parent flags a fetch failure with `error: true` so the SDK retries
         // rather than caching an empty snapshot for the session.
         await expect(getEntryLockInfo(scope)).resolves.toBeNull();
+        expect(getEntryFieldLockInfo(scope)).toEqual({});
+    });
+
+    it("still applies the entry's restrictions when the parent reports a failure (DRFT-1014)", async () => {
+        mockPostMessage.send.mockResolvedValue({
+            error: true,
+            editRestrictions: { "entry_1:en-us": "entryLocked" },
+        });
+
+        // A locked entry must not look editable on a fresh canvas until the next retry.
+        await expect(getEntryLockInfo(scope)).resolves.toBeNull();
+        expect(getEntryEditRestriction(scope)).toBe("entryLocked");
         expect(getEntryFieldLockInfo(scope)).toEqual({});
     });
 

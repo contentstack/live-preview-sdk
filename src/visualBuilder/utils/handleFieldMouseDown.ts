@@ -1,3 +1,4 @@
+import { isEditableElementBlocked } from "./isEditableElementBlocked";
 import { throttle } from "lodash-es";
 import { sendFieldEvent } from "../generators/generateOverlay";
 import {
@@ -11,6 +12,11 @@ import { insertSpaceAtCursor } from "./insertSpaceAtCursor";
 import { VisualBuilder } from "..";
 
 export function handleFieldInput(e: Event): void {
+    if (isEditableElementBlocked(e.target)) {
+        e.preventDefault();
+        cancelPendingFieldSync();
+        return;
+    }
     const event = e as InputEvent;
     const targetElement = event.target as HTMLElement;
     const fieldType = targetElement.getAttribute(
@@ -51,7 +57,13 @@ const throttledFieldSync = throttle(() => {
     }
 }, 300);
 
+export const cancelPendingFieldSync = () => throttledFieldSync.cancel();
+
 export function handleFieldKeyDown(e: Event): void {
+    if (isEditableElementBlocked(e.target)) {
+        e.preventDefault();
+        return;
+    }
     const event = e as KeyboardEvent;
     const targetElement = event.target as HTMLElement;
     const fieldType = targetElement.getAttribute(

@@ -7,7 +7,10 @@ import { CslpData } from "../../../cslp/types/cslp.types";
 import { ISchemaFieldMap } from "../../utils/types/index.types";
 import { VisualBuilderPostMessageEvents } from "../../utils/types/postMessage.types";
 import { getDOMEditStack } from "../../utils/getCsDataOfElement";
-import { isFieldBlockedByAutoDraft } from "../../utils/fieldLockIndicator";
+import {
+    isFieldBlockedByAutoDraft,
+    requestEntryLockInfoOnce,
+} from "../../utils/fieldLockIndicator";
 
 vi.mock("../../utils/visualBuilderPostMessage", () => ({
     default: {
@@ -20,7 +23,9 @@ vi.mock("../../utils/multipleElementAddButton", () => ({
 }));
 
 vi.mock("../../utils/fieldLockIndicator", () => ({
+    isFieldWriteBlocked: vi.fn(() => false),
     isFieldBlockedByAutoDraft: vi.fn(() => false),
+    requestEntryLockInfoOnce: vi.fn(() => Promise.resolve()),
 }));
 
 describe("EmptyBlock", () => {
@@ -37,6 +42,30 @@ describe("EmptyBlock", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(isFieldBlockedByAutoDraft).mockReturnValue(false);
+    });
+
+    it("asks for its entry's lock state on mount, so a fresh canvas knows a lock (DRFT-1014)", () => {
+        render(
+            <EmptyBlock
+                details={{
+                    ...mockDetails,
+                    fieldMetadata: {
+                        cslpValue: "ct.entry.en-us.blocks_field",
+                        entry_uid: "entry",
+                        content_type_uid: "ct",
+                        locale: "en-us",
+                        variant: "v1",
+                    } as CslpData,
+                }}
+            />
+        );
+        expect(requestEntryLockInfoOnce).toHaveBeenCalledWith({
+            entryUid: "entry",
+            contentTypeUid: "ct",
+            locale: "en-us",
+            variantUid: "v1",
+        });
     });
 
     afterEach(() => {
@@ -150,7 +179,7 @@ describe("EmptyBlock", () => {
     });
 
     test("adds nothing when a peer holds the field or the entry is restricted", async () => {
-        (isFieldBlockedByAutoDraft as any).mockReturnValueOnce(true);
+        vi.mocked(isFieldBlockedByAutoDraft).mockReturnValue(true);
 
         const { getByTestId } = render(<EmptyBlock details={mockDetails} />);
         fireEvent.click(getByTestId("visual-builder__empty-block-add-button"));

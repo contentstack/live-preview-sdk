@@ -51,8 +51,8 @@ vi.mock("../updateFocussedState", () => ({
 }));
 
 vi.mock("lodash-es", () => ({
-    throttle: vi.fn((fn) => fn),
-    debounce: vi.fn((fn) => fn),
+    throttle: vi.fn((fn) => Object.assign(fn, { cancel: vi.fn() })),
+    debounce: vi.fn((fn) => Object.assign(fn, { cancel: vi.fn() })),
 }));
 
 vi.mock("../handleFieldInput", () => ({
@@ -64,7 +64,7 @@ vi.mock("../handleFieldKeyDown", () => ({
 }));
 
 vi.mock("../pasteAsPlainText", () => ({
-    pasteAsPlainText: vi.fn(),
+    pasteAsPlainText: Object.assign(vi.fn(), { cancel: vi.fn() }),
 }));
 
 describe("enableInlineEditing", () => {

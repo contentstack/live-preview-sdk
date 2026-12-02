@@ -16,10 +16,8 @@ export async function fetchEntryPermissionsAndStageDetails({
     fieldPathWithIndex: string;
     variantUid?: string | undefined;
 }) {
-    // Fire-and-forget: pull this entry's lock snapshot once and paint indicators.
-    // De-duped per entry (the parent pushes deltas afterwards), so hovering does
-    // not spam requests, and it must not block the permission/stage fetch below.
-    void requestEntryLockInfoOnce({
+    // Fetch permissions in parallel, but wait for the bounded lock snapshot too.
+    const entryLockInfoPromise = requestEntryLockInfoOnce({
         entryUid,
         contentTypeUid,
         locale,
@@ -47,7 +45,8 @@ export async function fetchEntryPermissionsAndStageDetails({
     const results = await Promise.allSettled([
         entryAclPromise,
         entryWorkflowStageDetailsPromise,
-        resolvedVariantPermissionsPromise
+        resolvedVariantPermissionsPromise,
+        entryLockInfoPromise,
     ]);
     if (results[0].status === "rejected") {
         console.debug(

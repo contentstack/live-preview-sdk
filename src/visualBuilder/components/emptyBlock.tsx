@@ -5,10 +5,15 @@ import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 import { observeParentAndFocusNewInstance } from "../utils/multipleElementAddButton";
 import { ISchemaFieldMap } from "../utils/types/index.types";
 import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types";
-import React from "preact/compat";
+import React, { useEffect, useState } from "preact/compat";
 import { startCase, toLower } from "lodash-es";
 import { getDOMEditStack } from "../utils/getCsDataOfElement";
-import { isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
+import { subscribeEntryFieldLockInfo } from "../utils/fieldLockStore";
+import {
+    isFieldWriteBlocked,
+    isFieldBlockedByAutoDraft,
+    requestEntryLockInfoOnce,
+} from "../utils/fieldLockIndicator";
 import { DATA_CSLP_ATTR_SELECTOR } from "../utils/constants";
 import { isFieldLockRefused } from "../utils/fieldLockRefused";
 
@@ -21,6 +26,27 @@ interface EmptyBlockProps {
 
 export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
     const { details } = props;
+    const [blocked, setBlocked] = useState(() =>
+        isFieldWriteBlocked(details.fieldMetadata)
+    );
+    useEffect(() => {
+        const update = () =>
+            setBlocked(isFieldWriteBlocked(details.fieldMetadata));
+        update();
+        const unsubscribe = subscribeEntryFieldLockInfo(update);
+        // Nothing else asks before a hover: a fresh canvas would show Add enabled on a locked entry.
+        const { entry_uid, content_type_uid, locale, variant } =
+            details.fieldMetadata;
+        if (entry_uid && content_type_uid && locale) {
+            void requestEntryLockInfoOnce({
+                entryUid: entry_uid,
+                contentTypeUid: content_type_uid,
+                locale,
+                ...(variant ? { variantUid: variant } : {}),
+            });
+        }
+        return unsubscribe;
+    }, [details.fieldMetadata]);
 
     const blockParentName = details.fieldSchema.display_name;
 
@@ -68,6 +94,7 @@ export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
             return;
         }
 
+        if (isFieldBlockedByAutoDraft(details.fieldMetadata)) return;
         observeParentAndFocusNewInstance({
             parentCslp: details.fieldMetadata.cslpValue,
             index: 0,
@@ -107,6 +134,7 @@ export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
                         "visual-builder__empty-block-add-button"
                     ]
                 )}
+                disabled={blocked}
                 onClick={sendAddInstanceEvent}
                 type="button"
                 data-testid="visual-builder__empty-block-add-button"
