@@ -82,20 +82,39 @@ it.each([false, true])(
     }
 );
 
-it("keeps a failed initial snapshot blocked until the bounded fallback", async () => {
-    const scope = {
-        entryUid: "failed-read",
-        contentTypeUid: "page",
-        locale: "en-us",
-    };
-    const field = extractDetailsFromCslp("page.failed-read.en-us.title");
-    vi.mocked(visualBuilderPostMessage!.send).mockResolvedValueOnce({
-        error: true,
-    });
-    const request = requestEntryLockInfoOnce(scope);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(isFieldBlockedByAutoDraft(field)).toBe(true);
-    await vi.advanceTimersByTimeAsync(1500);
-    await request;
-    expect(isFieldBlockedByAutoDraft(field)).toBe(false);
-});
+it.each([
+    [
+        "no listener (auto-draft off)",
+        "no-listener",
+        () => Promise.reject(new Error("No listener")),
+    ],
+    ["a failed read", "failed-read", () => Promise.resolve({ error: true })],
+])(
+    "answers at once on %s and does not re-arm the wait on the next hover",
+    async (_, entryUid, reply) => {
+        const scope = { entryUid, contentTypeUid: "page", locale: "en-us" };
+        const field = extractDetailsFromCslp(`page.${entryUid}.en-us.title`);
+        const send = vi.mocked(visualBuilderPostMessage!.send);
+        send.mockImplementation(reply as never);
+        let done = false;
+        void requestEntryLockInfoOnce(scope).then(() => {
+            done = true;
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(done).toBe(true);
+        expect(isFieldBlockedByAutoDraft(field)).toBe(false);
+
+        // A hover right after does not ask again or hold writes.
+        await requestEntryLockInfoOnce(scope);
+        expect(send).toHaveBeenCalledTimes(1);
+
+        // A later hover retries without holding writes while it waits.
+        await vi.advanceTimersByTimeAsync(5000);
+        send.mockReturnValueOnce(new Promise(() => {}));
+        void requestEntryLockInfoOnce(scope);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(send).toHaveBeenCalledTimes(2);
+        expect(isFieldBlockedByAutoDraft(field)).toBe(false);
+        send.mockReset();
+    }
+);

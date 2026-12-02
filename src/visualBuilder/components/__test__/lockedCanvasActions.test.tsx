@@ -2,6 +2,7 @@ import React from "preact/compat";
 import { act, cleanup, fireEvent, render } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { extractDetailsFromCslp } from "../../../cslp";
+import { resetEntryLockInfoRequests } from "../../utils/fieldLockIndicator";
 import { VisualBuilder } from "../..";
 import FieldToolbar from "../FieldToolbar";
 import { FieldRevertComponent } from "../FieldRevert/FieldRevertComponent";
@@ -44,6 +45,7 @@ const apps = ["First app", "Second app"].map((title) => ({
 beforeEach(() => {
     vi.clearAllMocks();
     clearAllEntryFieldLockInfo();
+    resetEntryLockInfoRequests();
     VisualBuilder.VisualBuilderGlobalState.value.variant = null;
     FieldSchemaMap.clear();
     vi.mocked(visualBuilderPostMessage!.send).mockImplementation(
@@ -198,6 +200,10 @@ it.each(["instance", "empty"])(
             )
         );
         const button = view.container.querySelector("button")!;
+        // The empty block asks for its entry's lock state on mount; let that answer first.
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
         expect(button).not.toBeDisabled();
         vi.mocked(visualBuilderPostMessage!.send).mockClear();
         lock();
@@ -298,6 +304,15 @@ it("keeps toolbar writes disabled while the first lock snapshot is pending", asy
     );
     expect(edit).toBeDisabled();
     expect(view.getByTestId("visual-builder-form")).not.toBeDisabled();
+    // Comments are allowed while locked, so a pending lock read does not hide them.
+    expect(
+        view.queryByTestId(
+            "visual-builder__focused-toolbar__multiple-field-toolbar__comment-button"
+        ) ??
+            view.queryByTestId(
+                "visual-builder__focused-toolbar__multiple-field-toolbar__comment-button-loading"
+            )
+    ).not.toBeNull();
     await act(async () => {
         resolveSnapshot({ fieldLockInfo: {}, editRestrictions: {} });
         await request;

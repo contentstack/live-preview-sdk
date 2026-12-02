@@ -9,7 +9,11 @@ import React, { useEffect, useState } from "preact/compat";
 import { startCase, toLower } from "lodash-es";
 import { getDOMEditStack } from "../utils/getCsDataOfElement";
 import { subscribeEntryFieldLockInfo } from "../utils/fieldLockStore";
-import { isFieldWriteBlocked, isFieldBlockedByAutoDraft } from "../utils/fieldLockIndicator";
+import {
+    isFieldWriteBlocked,
+    isFieldBlockedByAutoDraft,
+    requestEntryLockInfoOnce,
+} from "../utils/fieldLockIndicator";
 import { DATA_CSLP_ATTR_SELECTOR } from "../utils/constants";
 import { isFieldLockRefused } from "../utils/fieldLockRefused";
 
@@ -29,7 +33,19 @@ export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
         const update = () =>
             setBlocked(isFieldWriteBlocked(details.fieldMetadata));
         update();
-        return subscribeEntryFieldLockInfo(update);
+        const unsubscribe = subscribeEntryFieldLockInfo(update);
+        // Nothing else asks before a hover: a fresh canvas would show Add enabled on a locked entry.
+        const { entry_uid, content_type_uid, locale, variant } =
+            details.fieldMetadata;
+        if (entry_uid && content_type_uid && locale) {
+            void requestEntryLockInfoOnce({
+                entryUid: entry_uid,
+                contentTypeUid: content_type_uid,
+                locale,
+                ...(variant ? { variantUid: variant } : {}),
+            });
+        }
+        return unsubscribe;
     }, [details.fieldMetadata]);
 
     const blockParentName = details.fieldSchema.display_name;

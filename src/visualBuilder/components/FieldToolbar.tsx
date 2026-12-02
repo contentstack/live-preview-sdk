@@ -233,7 +233,9 @@ function FieldToolbarComponent(
         ? peerLockMessage(containerPeerLock)
         : null;
 
-    let disableFieldActions = lockInfoPending || Boolean(restrictionReason);
+    // Without the pending lock read: comments stay available while it is in flight.
+    let disabledByField = Boolean(restrictionReason);
+    let disableFieldActions = lockInfoPending || disabledByField;
     let isCustomFieldMultipleInstance = false;
     let isCustomFieldWholeMultiple = false;
     if (fieldSchema) {
@@ -247,7 +249,8 @@ function FieldToolbarComponent(
             entryPermissions,
             entryWorkflowStageDetails,
         );
-        disableFieldActions = isDisabled || lockInfoPending || Boolean(restrictionReason);
+        disabledByField = isDisabled || Boolean(restrictionReason);
+        disableFieldActions = lockInfoPending || disabledByField;
 
         fieldType = getFieldType(fieldSchema);
 
@@ -723,7 +726,7 @@ function FieldToolbarComponent(
                                 {isModalEditable ? editButton : null}
                                 {isReplaceAllowed ? replaceButton : null}
                                 {formButton}
-                                {fieldSchema && !disableFieldActions ? (
+                                {fieldSchema && !disabledByField ? (
                                     <CommentIcon
                                         fieldMetadata={fieldMetadata}
                                         fieldSchema={fieldSchema}

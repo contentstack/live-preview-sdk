@@ -235,11 +235,22 @@ export function lockAvatarInfo(lock: EntryFieldLock): {
 const requestedScopes = new Set<string>();
 /** Snapshot requests still in flight, so a caller can wait for the first one. */
 const inFlightRequests = new Map<string, Promise<void>>();
+/** Entries asked at least once: only the first ask holds writes while it waits. */
+const attemptedScopes = new Set<string>();
+/** After an unanswered ask (auto-draft off, or a failed read), wait this long before asking again. */
+const RETRY_AFTER_NO_ANSWER_MS = 5000;
 
 const requestKey = (scope: Omit<EntryLockScope, "contentTypeUid">): string =>
     `${scope.entryUid}.${scope.locale}${
         scope.variantUid ? `.${scope.variantUid}` : ""
     }`;
+
+/** Forgets every snapshot request; for tests, whose canvases share this module. */
+export function resetEntryLockInfoRequests(): void {
+    requestedScopes.clear();
+    inFlightRequests.clear();
+    attemptedScopes.clear();
+}
 
 /**
  * Requests an entry's lock snapshot at most once (the parent pushes deltas after,
@@ -257,7 +268,10 @@ export async function requestEntryLockInfoOnce(
         return;
     }
     requestedScopes.add(key);
-    setEntryLockInfoPending(scope, true);
+    // A retry must not hold writes again: keystrokes in an open field would be dropped meanwhile.
+    const isFirstAttempt = !attemptedScopes.has(key);
+    attemptedScopes.add(key);
+    if (isFirstAttempt) setEntryLockInfoPending(scope, true);
 
     let timer: ReturnType<typeof setTimeout>;
     const timeout = new Promise<void>((resolve) => {
@@ -265,15 +279,19 @@ export async function requestEntryLockInfoOnce(
     });
     const snapshot = getEntryLockInfo(scope).then((result) => {
         if (result !== null) return;
-        requestedScopes.delete(key);
-        return timeout;
+        // No answer: the parent has no listener (auto-draft off) or the read failed. Go on at
+        // once, as before, and ask again on a later hover at most every few seconds.
+        setTimeout(
+            () => requestedScopes.delete(key),
+            RETRY_AFTER_NO_ANSWER_MS
+        );
     });
     // Older parents can omit this event. Keep the existing bounded wait, but never
     // clear a restriction when it expires; later snapshots/deltas remain authoritative.
     const request = Promise.race([snapshot, timeout]).finally(() => {
         clearTimeout(timer);
         inFlightRequests.delete(key);
-        setEntryLockInfoPending(scope, false);
+        if (isFirstAttempt) setEntryLockInfoPending(scope, false);
     });
     inFlightRequests.set(key, request);
     await request;
