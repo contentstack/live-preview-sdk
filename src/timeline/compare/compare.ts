@@ -26,6 +26,19 @@ const voidElements = new Set([
 const LEAF_CSLP_SELECTOR = "[data-cslp]:not(:has([data-cslp]))";
 const DIFF_WRAPPER = "cs-compare";
 
+const SANITIZE_CONFIG = {
+    ADD_TAGS: [DIFF_WRAPPER],
+    FORBID_TAGS: ["template"],
+    CUSTOM_ELEMENT_HANDLING: {
+        tagNameCheck: /^[a-z][a-z0-9]*-[a-z0-9-]*$/,
+        attributeNameCheck: (name: string) =>
+            /^[a-z][a-z0-9-]*$/.test(name) && !name.startsWith("on"),
+        allowCustomizedBuiltInElements: false,
+    },
+};
+
+const originalHtml = new Map<Element, string>();
+
 let isWebCompareRegistered = false;
 
 function registerCompareElement() {
@@ -116,9 +129,13 @@ export function handleWebCompare() {
             if (voidElements.has(element.tagName.toLowerCase())) {
                 element.classList.add(`cs-compare__void--${operation}`);
             } else {
-                element.innerHTML = DOMPurify.sanitize(diff[path], {
-                    ADD_TAGS: [DIFF_WRAPPER],
-                });
+                if (!originalHtml.has(element)) {
+                    originalHtml.set(element, element.innerHTML);
+                }
+                element.innerHTML = DOMPurify.sanitize(
+                    diff[path],
+                    SANITIZE_CONFIG
+                );
             }
         };
 
@@ -127,7 +144,12 @@ export function handleWebCompare() {
 
 
     timelinePostMessage?.on(timelinePostMessageEvents.REMOVE_DIFF, async () => {
-        // unwrap the cs-compare tags
+        for (const [element, html] of originalHtml) {
+            if (element.isConnected) {
+                element.innerHTML = html;
+            }
+        }
+        originalHtml.clear();
         const elements = Array.from(document.querySelectorAll("cs-compare"));
         for (const element of elements) {
             const parent = element.parentElement!;
