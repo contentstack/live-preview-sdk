@@ -23,6 +23,69 @@ describe("handleWebCompare", () => {
         expect(events.length).toBeGreaterThan(0);
         expect(new Set(events).size).toBe(events.length);
     });
+    test("writes the diff in a Timeline compare frame through the init gate", async () => {
+        const CSLP = "blog_post.bltabc123.en-us.title";
+        const originalUrl = window.location.href;
+        window.history.replaceState(
+            {},
+            "",
+            "/?preview_timestamp=2026-01-01T00:00:00.000Z"
+        );
+        document.body.innerHTML = `<h1 data-cslp="${CSLP}">original</h1>`;
+        vi.doMock("../../../common/inIframe", () => ({
+            inIframe: () => true,
+            inVisualEditor: () => false,
+            isOpeningInNewTab: () => false,
+        }));
+        vi.doMock(
+            "../../../livePreview/eventManager/livePreviewEventManager",
+            () => ({
+                default: {
+                    send: vi.fn(() => new Promise(() => {})),
+                    on: vi.fn(),
+                },
+            })
+        );
+        try {
+            const { default: timelinePostMessage } = await import(
+                "../../timelinePostMessage/timelinePostMessage"
+            );
+            const onSpy = vi.spyOn(timelinePostMessage!, "on");
+            const { timelinePostMessageEvents } = await import(
+                "../../timelinePostMessage/timelinePostMessage.constant"
+            );
+            const { sendInitializeLivePreviewPostMessageEvent } = await import(
+                "../../../livePreview/eventManager/postMessageEvent.hooks"
+            );
+
+            sendInitializeLivePreviewPostMessageEvent();
+
+            const handler = onSpy.mock.calls.find(
+                ([event]) => event === timelinePostMessageEvents.DIFF_VALUE
+            )![1] as (event: any) => Promise<unknown>;
+            await handler({
+                data: {
+                    diff: {
+                        [CSLP]: "<cs-compare class='cs-compare--added'>new</cs-compare><script>window.ran = true</script>",
+                    },
+                    type: "compare",
+                },
+            });
+
+            const element = document.querySelector(`[data-cslp="${CSLP}"]`)!;
+            expect(
+                element.querySelector("cs-compare.cs-compare--added")
+                    ?.textContent
+            ).toBe("new");
+            expect(element.querySelector("script")).toBeNull();
+        } finally {
+            window.history.replaceState({}, "", originalUrl);
+            vi.doUnmock("../../../common/inIframe");
+            vi.doUnmock(
+                "../../../livePreview/eventManager/livePreviewEventManager"
+            );
+        }
+    });
     describe("diff-value", () => {
         const CSLP = "blog_post.bltabc123.en-us.title";
 

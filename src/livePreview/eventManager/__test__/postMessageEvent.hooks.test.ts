@@ -23,7 +23,7 @@ import {
     inIframe,
 } from "../../../common/inIframe";
 import { handleWebCompare } from "../../../timeline/compare/compare";
-import { addParamsToUrl } from "../../../utils";
+import { addParamsToUrl, isOpeningInTimeline } from "../../../utils";
 import { ILivePreviewWindowType } from "../../../types/types";
 
 // Mock dependencies
@@ -785,31 +785,24 @@ describe("postMessageEvent.hooks", () => {
             }
         });
 
-        it("should not register timeline handlers before the INIT reply arrives", async () => {
+        it("should register compare handlers in a Timeline frame without waiting for the INIT reply", async () => {
             mockConfig = { ssr: true, mode: 1 };
             (Config.get as any).mockReturnValue(mockConfig);
-            let resolveReply: (value: unknown) => void = () => {};
+            (isOpeningInTimeline as any).mockReturnValueOnce(true);
             (livePreviewPostMessage as any).send.mockReturnValue(
-                new Promise((resolve) => {
-                    resolveReply = resolve;
-                })
+                new Promise(() => {})
             );
 
             sendInitializeLivePreviewPostMessageEvent();
             await Promise.resolve();
 
-            expect(handleWebCompare).not.toHaveBeenCalled();
-
-            resolveReply({ windowType: ILivePreviewWindowType.PREVIEW });
-            await Promise.resolve();
-            await Promise.resolve();
-
             expect(handleWebCompare).toHaveBeenCalledTimes(1);
         });
 
-        it("should not register timeline handlers when the INIT send rejects", async () => {
+        it("should register compare handlers in a Timeline frame when the INIT send rejects", async () => {
             mockConfig = { ssr: true, mode: 1 };
             (Config.get as any).mockReturnValue(mockConfig);
+            (isOpeningInTimeline as any).mockReturnValueOnce(true);
             (livePreviewPostMessage as any).send.mockRejectedValue(
                 new Error("no reply")
             );
@@ -818,13 +811,25 @@ describe("postMessageEvent.hooks", () => {
             await Promise.resolve();
             await Promise.resolve();
 
+            expect(handleWebCompare).toHaveBeenCalledTimes(1);
+        });
+
+        it("should not register compare handlers when framed but not opened by Timeline", async () => {
+            mockConfig = { ssr: true, mode: 1 };
+            (Config.get as any).mockReturnValue(mockConfig);
+
+            await sendInitializeLivePreviewPostMessageEvent();
+            await Promise.resolve();
+            await Promise.resolve();
+
             expect(handleWebCompare).not.toHaveBeenCalled();
         });
 
-        it("should not register timeline handlers when the page is not framed", async () => {
+        it("should not register compare handlers when opened by Timeline but not framed", async () => {
             mockConfig = { ssr: true, mode: 1 };
             (Config.get as any).mockReturnValue(mockConfig);
             (inIframe as any).mockReturnValueOnce(false);
+            (isOpeningInTimeline as any).mockReturnValueOnce(true);
 
             await sendInitializeLivePreviewPostMessageEvent();
             await Promise.resolve();
@@ -832,29 +837,5 @@ describe("postMessageEvent.hooks", () => {
 
             expect(handleWebCompare).not.toHaveBeenCalled();
         });
-
-        it("should register timeline handlers after the INIT reply when the page is framed", async () => {
-            mockConfig = { ssr: true, mode: 1 };
-            (Config.get as any).mockReturnValue(mockConfig);
-
-            await sendInitializeLivePreviewPostMessageEvent();
-            await Promise.resolve();
-            await Promise.resolve();
-
-            expect(handleWebCompare).toHaveBeenCalledTimes(1);
-        });
-
-        it("should register timeline handlers even when inVisualEditor is true", async () => {
-            mockConfig = { ssr: true, mode: 1 };
-            (Config.get as any).mockReturnValue(mockConfig);
-            (inVisualEditor as any).mockReturnValueOnce(true);
-
-            await sendInitializeLivePreviewPostMessageEvent();
-            await Promise.resolve();
-            await Promise.resolve();
-
-            expect(handleWebCompare).toHaveBeenCalledTimes(1);
-        });
-
     });
 });

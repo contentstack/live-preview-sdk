@@ -153,6 +153,10 @@ export function sendInitializeLivePreviewPostMessageEvent(): void {
         initConfig.enableLivePreviewOutsideIframe = config.enableLivePreviewOutsideIframe;
     }
 
+    if (inIframe() && isOpeningInTimeline()) {
+        handleWebCompare();
+    }
+
     livePreviewPostMessage
         ?.send<LivePreviewInitEventResponse>(
             LIVE_PREVIEW_POST_MESSAGE_EVENTS.INIT,
@@ -161,10 +165,6 @@ export function sendInitializeLivePreviewPostMessageEvent(): void {
             }
         )
         .then((data) => {
-            if (inIframe()) {
-                handleWebCompare();
-            }
-
             const {
                 contentTypeUid,
                 entryUid,
