@@ -49,7 +49,7 @@ export function useHistoryPostMessageEvent(): void {
 
 function isHttpUrl(value: string): boolean {
     try {
-        const { protocol } = new URL(value);
+        const { protocol } = new URL(value, window.location.href);
         return protocol === "http:" || protocol === "https:";
     } catch {
         return false;

@@ -149,15 +149,58 @@ describe("Live Preview HOC init", () => {
         expect(timelineOnSpy).not.toHaveBeenCalled();
     });
 
-    test("should not register timeline handlers during init itself", () => {
-        if (!timelinePostMessage) {
-            throw new Error("timelinePostMessage is unavailable");
-        }
-        const timelineOnSpy = vi.spyOn(timelinePostMessage, "on");
+    describe("Timeline compare handlers gate", () => {
+        const initInFreshModules = async (framed: boolean) => {
+            vi.resetModules();
+            vi.doMock("../../common/inIframe", async (importOriginal) => ({
+                ...(await importOriginal<typeof inIframeModule>()),
+                inIframe: () => framed,
+            }));
+            const { default: freshTimelinePostMessage } = await import(
+                "../../timeline/timelinePostMessage/timelinePostMessage"
+            );
+            const { default: FreshContentstackLivePreview } = await import(
+                "../contentstack-live-preview-HOC"
+            );
+            if (!freshTimelinePostMessage) {
+                throw new Error("timelinePostMessage is unavailable");
+            }
+            const timelineOnSpy = vi.spyOn(freshTimelinePostMessage, "on");
+            FreshContentstackLivePreview.init({
+                enable: true,
+                stackDetails: { apiKey: "YOUR_API_KEY" },
+            });
+            await sleep();
+            return timelineOnSpy;
+        };
 
-        ContentstackLivePreview.init({});
+        afterEach(() => {
+            window.history.replaceState({}, "", "/");
+            vi.doUnmock("../../common/inIframe");
+            vi.resetModules();
+        });
 
-        expect(timelineOnSpy).not.toHaveBeenCalled();
+        test("should not register timeline handlers when framed but not opened by Timeline", async () => {
+            const timelineOnSpy = await initInFreshModules(true);
+
+            expect(timelineOnSpy).not.toHaveBeenCalled();
+        });
+
+        test("should not register timeline handlers when opened by Timeline but not framed", async () => {
+            window.history.replaceState({}, "", "/?preview_timestamp=1700000000");
+
+            const timelineOnSpy = await initInFreshModules(false);
+
+            expect(timelineOnSpy).not.toHaveBeenCalled();
+        });
+
+        test("should register timeline compare handlers when framed and opened by Timeline", async () => {
+            window.history.replaceState({}, "", "/?preview_timestamp=1700000000");
+
+            const timelineOnSpy = await initInFreshModules(true);
+
+            expect(timelineOnSpy).toHaveBeenCalled();
+        });
     });
 });
 

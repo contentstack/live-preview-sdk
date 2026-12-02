@@ -374,7 +374,7 @@ describe("postMessageEvent.hooks", () => {
             it.each([
                 ["javascript:", "javascript:alert(1)"],
                 ["data:", "data:text/html,<p>hi</p>"],
-                ["unparsable", "not a url"],
+                ["unparsable", "http://[::1"],
             ])("should ignore %s URLs", (_label, url) => {
                 const originalHref = mockWindow.location.href;
                 const eventData: OnChangeLivePreviewPostMessageEventData = {
@@ -389,6 +389,40 @@ describe("postMessageEvent.hooks", () => {
                 callback({ data: eventData });
 
                 expect(mockWindow.location.href).toBe(originalHref);
+            });
+
+            it("should navigate to a relative URL", () => {
+                const eventData: OnChangeLivePreviewPostMessageEventData = {
+                    hash: "test-hash",
+                    url: "/blog/post-1",
+                    _metadata: {
+                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
+                    },
+                };
+
+                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
+                callback({ data: eventData });
+
+                expect(
+                    new URL(mockWindow.location.href, "https://example.com").href
+                ).toBe("https://example.com/blog/post-1");
+            });
+
+            it("should navigate to a protocol-relative URL that resolves to https", () => {
+                const eventData: OnChangeLivePreviewPostMessageEventData = {
+                    hash: "test-hash",
+                    url: "//other.example.org/page",
+                    _metadata: {
+                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
+                    },
+                };
+
+                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
+                callback({ data: eventData });
+
+                expect(
+                    new URL(mockWindow.location.href, "https://example.com").href
+                ).toBe("https://other.example.org/page");
             });
 
             it("should navigate to https URLs", () => {
