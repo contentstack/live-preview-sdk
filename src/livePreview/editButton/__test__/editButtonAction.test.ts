@@ -456,60 +456,8 @@ describe("cslp tooltip", () => {
 
         locationSpy.mockRestore();
     });
-    test("should send postMessage for scroll when button is clicked inside an iframe", () => {
-        const { location } = window;
-
-        const locationSpy = vi
-            .spyOn(window, "location", "get")
-            .mockImplementation(() => {
-                const mockLocation = JSON.parse(JSON.stringify(location));
-                mockLocation.href = "https://example.com";
-                return mockLocation;
-            });
-
-        const topLocationSpy = vi
-            .spyOn(window, "top", "get")
-            .mockImplementation(() => {
-                const mockLocation = JSON.parse(JSON.stringify(location));
-                mockLocation.href = "https://example1.com";
-                return mockLocation;
-            });
-
-        new LivePreviewEditButton();
-
-        const singularEditButton = document.querySelector(
-            "[data-test-id='cslp-singular-edit-button']"
-        ) as HTMLDivElement;
-
-        const titlePara = document.querySelector("[data-test-id='title-para']");
-
-        if (!livePreviewPostMessage) {
-            throw new Error("livePreviewPostMessage is not defined");
-        }
-        const spiedPostMessage = vi.spyOn(livePreviewPostMessage, "send");
-
-        const hoverEvent = new CustomEvent("mouseover", {
-            bubbles: true,
-        });
-
-        titlePara?.dispatchEvent(hoverEvent);
-
-        singularEditButton?.click();
-
-        expect(spiedPostMessage).toHaveBeenCalledWith("scroll", {
-            field: "field-title",
-            instancePath: "field-title",
-            content_type_uid: "content-type-1",
-            entry_uid: "entry-uid-1",
-            locale: "en-us",
-        });
-
-        locationSpy.mockRestore();
-        topLocationSpy.mockRestore();
-        spiedPostMessage.mockRestore();
-    });
-
     test.each([
+        ["a single field", "field-title", "field-title"],
         ["a group instance", "cards.1", "cards"],
         [
             "an instance in a block",
@@ -518,7 +466,7 @@ describe("cslp tooltip", () => {
         ],
         ["a field in an instance", "cards.1.blurb", "cards.1.blurb"],
     ])(
-        "should send the instance path for %s in the scroll postMessage",
+        "should send the field and instance path for %s in the scroll postMessage inside an iframe",
         (_kind, path, field) => {
             const { location } = window;
             const locationSpy = vi
