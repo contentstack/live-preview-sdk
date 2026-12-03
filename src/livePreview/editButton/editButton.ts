@@ -479,7 +479,7 @@ export class LivePreviewEditButton {
                         locale,
                         entry_uid,
                         variant,
-                        fieldPathWithIndex
+                        instance.fieldPathWithIndex
                     );
 
                     window.open(redirectUrl, "_blank");

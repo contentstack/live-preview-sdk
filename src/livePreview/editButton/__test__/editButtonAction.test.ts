@@ -208,6 +208,38 @@ describe("cslp tooltip", () => {
         descPara?.dispatchEvent(hoverEvent);
     });
 
+    test("should send the instance path in preview-field when the redirect is for a group instance", () => {
+        Config.replace({
+            enable: true,
+            stackDetails: {
+                apiKey: "sample-api-key",
+                environment: "sample-environment",
+            },
+        });
+        const instancePara = document.createElement("div");
+        instancePara.setAttribute(
+            "data-cslp",
+            "content-type-1.entry-uid-1.en-us.cards.1"
+        );
+        document.body.appendChild(instancePara);
+        new LivePreviewEditButton();
+        vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
+
+        instancePara.dispatchEvent(
+            new CustomEvent("mouseover", { bubbles: true })
+        );
+        (
+            document.querySelector(
+                "[data-test-id='cslp-singular-edit-button']"
+            ) as HTMLDivElement
+        ).click();
+
+        expect(window.open).toHaveBeenCalledWith(
+            expect.stringContaining("&preview-field=cards.1&"),
+            "_blank"
+        );
+    });
+
     test("should redirect to page when edit tag button is clicked with added branch", () => {
         Config.replace({
             enable: true,
