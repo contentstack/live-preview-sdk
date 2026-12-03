@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import timelinePostMessage from "../timelinePostMessage/timelinePostMessage";
 import { timelinePostMessageEvents } from "../timelinePostMessage/timelinePostMessage.constant";
 import { compareGlobalStyles } from "./compare.style";
@@ -25,6 +26,21 @@ const voidElements = new Set([
 const LEAF_CSLP_SELECTOR = "[data-cslp]:not(:has([data-cslp]))";
 const DIFF_WRAPPER = "cs-compare";
 
+const SANITIZE_CONFIG = {
+    ADD_TAGS: [DIFF_WRAPPER],
+    FORBID_TAGS: ["template"],
+    CUSTOM_ELEMENT_HANDLING: {
+        tagNameCheck: /^[a-z][a-z0-9]*-[a-z0-9-]*$/,
+        attributeNameCheck: (name: string) =>
+            /^[a-z][a-z0-9-]*$/.test(name) && !name.startsWith("on"),
+        allowCustomizedBuiltInElements: false,
+    },
+};
+
+const originalHtml = new WeakMap<Element, string>();
+
+let isWebCompareRegistered = false;
+
 function registerCompareElement() {
     class Compare extends HTMLSpanElement {
         constructor() {
@@ -47,6 +63,10 @@ export function handleWebCompare() {
         // Server-side, don't execute client-specific logic
         return;
     }
+    if (isWebCompareRegistered) {
+        return;
+    }
+    isWebCompareRegistered = true;
     compareGlobalStyles();
     registerCompareElement();
 
@@ -109,7 +129,13 @@ export function handleWebCompare() {
             if (voidElements.has(element.tagName.toLowerCase())) {
                 element.classList.add(`cs-compare__void--${operation}`);
             } else {
-                element.innerHTML = diff[path];
+                if (!originalHtml.has(element)) {
+                    originalHtml.set(element, element.innerHTML);
+                }
+                element.innerHTML = DOMPurify.sanitize(
+                    diff[path],
+                    SANITIZE_CONFIG
+                );
             }
         };
 
@@ -118,7 +144,12 @@ export function handleWebCompare() {
 
 
     timelinePostMessage?.on(timelinePostMessageEvents.REMOVE_DIFF, async () => {
-        // unwrap the cs-compare tags
+        for (const element of document.querySelectorAll("[data-cslp]")) {
+            const html = originalHtml.get(element);
+            if (html === undefined) continue;
+            element.innerHTML = html;
+            originalHtml.delete(element);
+        }
         const elements = Array.from(document.querySelectorAll("cs-compare"));
         for (const element of elements) {
             const parent = element.parentElement!;

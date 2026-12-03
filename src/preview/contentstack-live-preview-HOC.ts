@@ -14,7 +14,6 @@ import {
     OnEntryChangeUnsubscribeParameters,
 } from "../livePreview/types/onEntryChangeCallback.type";
 import { PublicLogger } from "../logger/logger";
-import { handleWebCompare } from "../timeline/compare/compare";
 import type { IExportedConfig, IInitData, IPageContext } from "../types/types";
 import { VisualBuilder } from "../visualBuilder";
 import visualBuilderPostMessage from "../visualBuilder/utils/visualBuilderPostMessage";
@@ -118,7 +117,6 @@ class ContentstackLivePreview {
         ContentstackLivePreview.onEntryChangeCallbacks = {};
 
         handlePageTraversal();
-        handleWebCompare();
 
         return Promise.resolve(ContentstackLivePreview.previewConstructors);
     }
