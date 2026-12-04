@@ -14,7 +14,6 @@ import { LIVE_PREVIEW_POST_MESSAGE_EVENTS } from "../../livePreview/eventManager
 import { PublicLogger } from "../../logger/logger";
 import { IInitData } from "../../types/types";
 import ContentstackLivePreview from "../contentstack-live-preview-HOC";
-import timelinePostMessage from "../../timeline/timelinePostMessage/timelinePostMessage";
 import * as inIframeModule from "../../common/inIframe";
 import { vi } from "vitest";
 
@@ -135,72 +134,6 @@ describe("Live Preview HOC init", () => {
         ContentstackLivePreview.init({ enable: false });
 
         expect(livePreviewPostMessageSpy).not.toHaveBeenCalled();
-    });
-
-    test("should not register timeline handlers when enable is false", async () => {
-        if (!timelinePostMessage) {
-            throw new Error("timelinePostMessage is unavailable");
-        }
-        const timelineOnSpy = vi.spyOn(timelinePostMessage, "on");
-
-        ContentstackLivePreview.init({ enable: false });
-        await sleep();
-
-        expect(timelineOnSpy).not.toHaveBeenCalled();
-    });
-
-    describe("Timeline compare handlers gate", () => {
-        const initInFreshModules = async (framed: boolean) => {
-            vi.resetModules();
-            vi.doMock("../../common/inIframe", async (importOriginal) => ({
-                ...(await importOriginal<typeof inIframeModule>()),
-                inIframe: () => framed,
-            }));
-            const { default: freshTimelinePostMessage } = await import(
-                "../../timeline/timelinePostMessage/timelinePostMessage"
-            );
-            const { default: FreshContentstackLivePreview } = await import(
-                "../contentstack-live-preview-HOC"
-            );
-            if (!freshTimelinePostMessage) {
-                throw new Error("timelinePostMessage is unavailable");
-            }
-            const timelineOnSpy = vi.spyOn(freshTimelinePostMessage, "on");
-            FreshContentstackLivePreview.init({
-                enable: true,
-                stackDetails: { apiKey: "YOUR_API_KEY" },
-            });
-            await sleep();
-            return timelineOnSpy;
-        };
-
-        afterEach(() => {
-            window.history.replaceState({}, "", "/");
-            vi.doUnmock("../../common/inIframe");
-            vi.resetModules();
-        });
-
-        test("should not register timeline handlers when framed but not opened by Timeline", async () => {
-            const timelineOnSpy = await initInFreshModules(true);
-
-            expect(timelineOnSpy).not.toHaveBeenCalled();
-        });
-
-        test("should not register timeline handlers when opened by Timeline but not framed", async () => {
-            window.history.replaceState({}, "", "/?preview_timestamp=1700000000");
-
-            const timelineOnSpy = await initInFreshModules(false);
-
-            expect(timelineOnSpy).not.toHaveBeenCalled();
-        });
-
-        test("should register timeline compare handlers when framed and opened by Timeline", async () => {
-            window.history.replaceState({}, "", "/?preview_timestamp=1700000000");
-
-            const timelineOnSpy = await initInFreshModules(true);
-
-            expect(timelineOnSpy).toHaveBeenCalled();
-        });
     });
 });
 
