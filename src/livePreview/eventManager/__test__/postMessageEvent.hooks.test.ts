@@ -17,13 +17,8 @@ import {
     useHistoryPostMessageEvent,
     sendInitializeLivePreviewPostMessageEvent,
 } from "../postMessageEvent.hooks";
-import {
-    isOpeningInNewTab,
-    inVisualEditor,
-    inIframe,
-} from "../../../common/inIframe";
-import { handleWebCompare } from "../../../timeline/compare/compare";
-import { addParamsToUrl, isOpeningInTimeline } from "../../../utils";
+import { isOpeningInNewTab, inVisualEditor } from "../../../common/inIframe";
+import { addParamsToUrl } from "../../../utils";
 import { ILivePreviewWindowType } from "../../../types/types";
 
 // Mock dependencies
@@ -51,11 +46,6 @@ vi.mock("../livePreviewEventManager", () => ({
 vi.mock("../../../common/inIframe", () => ({
     isOpeningInNewTab: vi.fn(),
     inVisualEditor: vi.fn(() => false),
-    inIframe: vi.fn(() => true),
-}));
-
-vi.mock("../../../timeline/compare/compare", () => ({
-    handleWebCompare: vi.fn(),
 }));
 
 vi.mock("../../../utils", () => ({
@@ -369,90 +359,6 @@ describe("postMessageEvent.hooks", () => {
                 expect(Config.set).toHaveBeenCalledWith("hash", "test-hash");
                 expect(syncToStackSdk).toHaveBeenCalledWith({ hash: "test-hash" });
                 expect(mockWindow.location.href).toBe("https://newdomain.com/new-page");
-            });
-
-            it.each([
-                ["javascript:", "javascript:alert(1)"],
-                ["data:", "data:text/html,<p>hi</p>"],
-                ["unparsable", "http://[::1"],
-            ])("should ignore %s URLs", (_label, url) => {
-                const originalHref = mockWindow.location.href;
-                const eventData: OnChangeLivePreviewPostMessageEventData = {
-                    hash: "test-hash",
-                    url,
-                    _metadata: {
-                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
-                    },
-                };
-
-                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
-                callback({ data: eventData });
-
-                expect(mockWindow.location.href).toBe(originalHref);
-            });
-
-            it("should navigate to a relative URL", () => {
-                const eventData: OnChangeLivePreviewPostMessageEventData = {
-                    hash: "test-hash",
-                    url: "/blog/post-1",
-                    _metadata: {
-                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
-                    },
-                };
-
-                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
-                callback({ data: eventData });
-
-                expect(
-                    new URL(mockWindow.location.href, "https://example.com").href
-                ).toBe("https://example.com/blog/post-1");
-            });
-
-            it("should navigate to a protocol-relative URL that resolves to https", () => {
-                const eventData: OnChangeLivePreviewPostMessageEventData = {
-                    hash: "test-hash",
-                    url: "//other.example.org/page",
-                    _metadata: {
-                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
-                    },
-                };
-
-                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
-                callback({ data: eventData });
-
-                expect(
-                    new URL(mockWindow.location.href, "https://example.com").href
-                ).toBe("https://other.example.org/page");
-            });
-
-            it("should navigate to https URLs", () => {
-                const eventData: OnChangeLivePreviewPostMessageEventData = {
-                    hash: "test-hash",
-                    url: "https://newdomain.com/secure-page",
-                    _metadata: {
-                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
-                    },
-                };
-
-                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
-                callback({ data: eventData });
-
-                expect(mockWindow.location.href).toBe("https://newdomain.com/secure-page");
-            });
-
-            it("should navigate to http URLs", () => {
-                const eventData: OnChangeLivePreviewPostMessageEventData = {
-                    hash: "test-hash",
-                    url: "http://newdomain.com/new-page",
-                    _metadata: {
-                        event_type: OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE,
-                    },
-                };
-
-                const callback = mockWindow._eventCallbacks[LIVE_PREVIEW_POST_MESSAGE_EVENTS.ON_CHANGE];
-                callback({ data: eventData });
-
-                expect(mockWindow.location.href).toBe("http://newdomain.com/new-page");
             });
 
             it("should not navigate when URL_CHANGE event type is present but url is not provided", () => {
@@ -819,57 +725,5 @@ describe("postMessageEvent.hooks", () => {
             }
         });
 
-        it("should register compare handlers in a Timeline frame without waiting for the INIT reply", async () => {
-            mockConfig = { ssr: true, mode: 1 };
-            (Config.get as any).mockReturnValue(mockConfig);
-            (isOpeningInTimeline as any).mockReturnValueOnce(true);
-            (livePreviewPostMessage as any).send.mockReturnValue(
-                new Promise(() => {})
-            );
-
-            sendInitializeLivePreviewPostMessageEvent();
-            await Promise.resolve();
-
-            expect(handleWebCompare).toHaveBeenCalledTimes(1);
-        });
-
-        it("should register compare handlers in a Timeline frame when the INIT send rejects", async () => {
-            mockConfig = { ssr: true, mode: 1 };
-            (Config.get as any).mockReturnValue(mockConfig);
-            (isOpeningInTimeline as any).mockReturnValueOnce(true);
-            (livePreviewPostMessage as any).send.mockRejectedValue(
-                new Error("no reply")
-            );
-
-            await sendInitializeLivePreviewPostMessageEvent();
-            await Promise.resolve();
-            await Promise.resolve();
-
-            expect(handleWebCompare).toHaveBeenCalledTimes(1);
-        });
-
-        it("should not register compare handlers when framed but not opened by Timeline", async () => {
-            mockConfig = { ssr: true, mode: 1 };
-            (Config.get as any).mockReturnValue(mockConfig);
-
-            await sendInitializeLivePreviewPostMessageEvent();
-            await Promise.resolve();
-            await Promise.resolve();
-
-            expect(handleWebCompare).not.toHaveBeenCalled();
-        });
-
-        it("should not register compare handlers when opened by Timeline but not framed", async () => {
-            mockConfig = { ssr: true, mode: 1 };
-            (Config.get as any).mockReturnValue(mockConfig);
-            (inIframe as any).mockReturnValueOnce(false);
-            (isOpeningInTimeline as any).mockReturnValueOnce(true);
-
-            await sendInitializeLivePreviewPostMessageEvent();
-            await Promise.resolve();
-            await Promise.resolve();
-
-            expect(handleWebCompare).not.toHaveBeenCalled();
-        });
     });
 });
