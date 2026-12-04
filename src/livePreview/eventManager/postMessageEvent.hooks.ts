@@ -1,6 +1,11 @@
-import { inVisualEditor, isOpeningInNewTab } from "../../common/inIframe";
+import {
+    inIframe,
+    inVisualEditor,
+    isOpeningInNewTab,
+} from "../../common/inIframe";
 import Config, { syncToStackSdk } from "../../configManager/configManager";
 import { PublicLogger } from "../../logger/logger";
+import { handleWebCompare } from "../../timeline/compare/compare";
 import { ILivePreviewWindowType } from "../../types/types";
 import { addParamsToUrl, isOpeningInTimeline } from "../../utils";
 import livePreviewPostMessage from "./livePreviewEventManager";
@@ -40,6 +45,15 @@ export function useHistoryPostMessageEvent(): void {
             }
         }
     );
+}
+
+function isHttpUrl(value: string): boolean {
+    try {
+        const { protocol } = new URL(value, window.location.href);
+        return protocol === "http:" || protocol === "https:";
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -108,7 +122,7 @@ export function useOnEntryUpdatePostMessageEvent(): void {
                     }
 
                     // This section will run when the URL of the page changes
-                    if (event_type === OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE && event.data.url) {
+                    if (event_type === OnChangeLivePreviewPostMessageEventTypes.URL_CHANGE && event.data.url && isHttpUrl(event.data.url)) {
                         window.location.href = event.data.url;
                     }
                 }
@@ -137,6 +151,10 @@ export function sendInitializeLivePreviewPostMessageEvent(): void {
 
     if (config.enableLivePreviewOutsideIframe !== undefined) {
         initConfig.enableLivePreviewOutsideIframe = config.enableLivePreviewOutsideIframe;
+    }
+
+    if (inIframe() && isOpeningInTimeline()) {
+        handleWebCompare();
     }
 
     livePreviewPostMessage
