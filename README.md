@@ -29,11 +29,11 @@ npm install @contentstack/live-preview-utils
 
 ### Load from a CDN (advanced)
 
-Pin the version to match your app (update `4.6.1` when you upgrade):
+Pin the version to match your app (update `4.7.0` when you upgrade):
 
 ```html
 <script type="module" crossorigin="anonymous">
-  import ContentstackLivePreview from "https://esm.sh/@contentstack/live-preview-utils@4.6.1";
+  import ContentstackLivePreview from "https://esm.sh/@contentstack/live-preview-utils@4.7.0";
 
   ContentstackLivePreview.init({
     stackDetails: {
@@ -94,6 +94,10 @@ The [configs table of contents](docs/live-preview-configs.md#contentstack-live-p
 Set `PURGE_PREVIEW_SDK` or `REACT_APP_PURGE_PREVIEW_SDK` to `"true"` during build to exclude preview code from production bundles.
 
 **Note:** This reduces bundle size by replacing the SDK with a lightweight stub in production.
+
+## Secret scanning
+
+The husky `pre-commit` and `pre-push` hooks scan your changes for secrets with [ggshield](https://docs.gitguardian.com/ggshield-docs/getting-started) when it is installed. Without ggshield, the hooks print a warning and continue. To turn the scan on, install ggshield and run `ggshield auth login`.
 
 ## Resources
 
