@@ -4,6 +4,7 @@ import {
     isOpeningInNewTab,
 } from "../../common/inIframe";
 import Config, { syncToStackSdk } from "../../configManager/configManager";
+import { sendInitWithRetry } from "../../common/sendInitWithRetry";
 import { PublicLogger } from "../../logger/logger";
 import { handleWebCompare } from "../../timeline/compare/compare";
 import { ILivePreviewWindowType } from "../../types/types";
@@ -157,13 +158,19 @@ export function sendInitializeLivePreviewPostMessageEvent(): void {
         handleWebCompare();
     }
 
-    livePreviewPostMessage
-        ?.send<LivePreviewInitEventResponse>(
+    if (!livePreviewPostMessage) {
+        return;
+    }
+
+    const eventManager = livePreviewPostMessage;
+    sendInitWithRetry(() =>
+        eventManager.send<LivePreviewInitEventResponse>(
             LIVE_PREVIEW_POST_MESSAGE_EVENTS.INIT,
             {
                 config: initConfig,
             }
         )
+    )
         .then((data) => {
             const {
                 contentTypeUid,

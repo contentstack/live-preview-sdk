@@ -1,3 +1,4 @@
+import { expectNoUnhandledRejection, rejectSendWithNotPinned } from "../../../__test__/notPinnedRejection";
 import {
     act,
     cleanup,
@@ -628,6 +629,153 @@ describe("FieldToolbarComponent", () => {
             if (replaceButton) {
                 expect(replaceButton).toBeDisabled();
             }
+        });
+    });
+
+    describe("host not ready rejections", () => {
+        let restoreSend: (() => void) | undefined;
+        const withNotPinnedSend = (eventType: VisualBuilderPostMessageEvents) => {
+            const handle = rejectSendWithNotPinned(
+                visualBuilderPostMessage as any,
+                eventType
+            );
+            restoreSend = handle.restore;
+            return handle.rejected;
+        };
+
+        afterEach(() => {
+            restoreSend?.();
+            restoreSend = undefined;
+        });
+
+        const renderToolbar = async (
+            schema: ISchemaFieldMap,
+            fieldMetadata: CslpData
+        ) => {
+            vi.mocked(FieldSchemaMap.getFieldSchema).mockImplementation(() =>
+                Promise.resolve(schema)
+            );
+            const utils = render(
+                <FieldToolbarComponent
+                    eventDetails={{ ...mockEventDetails, fieldMetadata }}
+                    hideOverlay={vi.fn()}
+                />
+            );
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 0));
+            });
+            return utils;
+        };
+
+        const individualFileMetadata = (): CslpData => ({
+            ...mockMultipleFieldMetadata,
+            fieldPathWithIndex: "files",
+            instance: { fieldPathWithIndex: "files.0" },
+        });
+
+        test("replacing an asset handles a NOT_PINNED rejection", async () => {
+            const rejected = withNotPinnedSend(VisualBuilderPostMessageEvents.OPEN_ASSET_MODAL);
+            const { container } = await renderToolbar(
+                mockMultipleFileFieldSchema,
+                individualFileMetadata()
+            );
+            const button = await findByTestId(
+                container,
+                "visual-builder-replace-file",
+                {},
+                { timeout: 1000 }
+            );
+
+            await expectNoUnhandledRejection(() => {
+                fireEvent.click(button);
+            });
+
+            expect(rejected).toHaveLength(1);
+        });
+
+        test("replacing a reference handles a NOT_PINNED rejection", async () => {
+            const rejected = withNotPinnedSend(
+                VisualBuilderPostMessageEvents.OPEN_REFERENCE_MODAL
+            );
+            const { container } = await renderToolbar(
+                {
+                    ...mockMultipleFileFieldSchema,
+                    data_type: "reference",
+                } as unknown as ISchemaFieldMap,
+                individualFileMetadata()
+            );
+            const button = await findByTestId(
+                container,
+                "visual-builder-replace-reference",
+                {},
+                { timeout: 1000 }
+            );
+
+            await expectNoUnhandledRejection(() => {
+                fireEvent.click(button);
+            });
+
+            expect(rejected).toHaveLength(1);
+        });
+
+        test("opening the form handles a NOT_PINNED rejection", async () => {
+            const rejected = withNotPinnedSend(VisualBuilderPostMessageEvents.FOCUS_FIELD);
+            const { container } = await renderToolbar(
+                mockMultipleFileFieldSchema,
+                individualFileMetadata()
+            );
+            const button = await findByTestId(
+                container,
+                "visual-builder-form",
+                {},
+                { timeout: 1000 }
+            );
+
+            await expectNoUnhandledRejection(async () => {
+                fireEvent.click(button);
+                await act(async () => {
+                    await new Promise((r) => setTimeout(r, 0));
+                });
+            });
+
+            expect(rejected).toHaveLength(1);
+        });
+
+        test("editing a select field handles a NOT_PINNED rejection", async () => {
+            const rejected = withNotPinnedSend(
+                VisualBuilderPostMessageEvents.OPEN_FIELD_EDIT_MODAL
+            );
+            const { container } = await renderToolbar(
+                {
+                    data_type: "text",
+                    display_type: "dropdown",
+                    enum: { advanced: false, choices: [{ value: "a" }] },
+                    multiple: false,
+                    mandatory: false,
+                    non_localizable: false,
+                    unique: false,
+                    field_metadata: { description: "", default_value: "" },
+                } as unknown as ISchemaFieldMap,
+                {
+                    ...mockMultipleFieldMetadata,
+                    fieldPath: "badges",
+                    fieldPathWithIndex: "badges",
+                    multipleFieldMetadata: { index: -1, parentDetails: null },
+                    instance: { fieldPathWithIndex: "badges" },
+                }
+            );
+            const button = await findByTestId(
+                container,
+                "visual-builder__focused-toolbar__multiple-field-toolbar__edit-button",
+                {},
+                { timeout: 1000 }
+            );
+
+            await expectNoUnhandledRejection(() => {
+                fireEvent.click(button);
+            });
+
+            expect(rejected).toHaveLength(1);
         });
     });
 

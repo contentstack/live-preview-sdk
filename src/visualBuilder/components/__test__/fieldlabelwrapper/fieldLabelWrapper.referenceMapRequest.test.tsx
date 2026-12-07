@@ -1,3 +1,7 @@
+import {
+    expectNoUnhandledRejection,
+    rejectSendWithNotPinned,
+} from "../../../../__test__/notPinnedRejection";
 import { render, waitFor, cleanup } from "@testing-library/preact";
 import FieldLabelWrapperComponent from "../../fieldLabelWrapper";
 import visualBuilderPostMessage from "../../../utils/visualBuilderPostMessage";
@@ -60,5 +64,38 @@ describe("FieldLabelWrapperComponent - reference map request", () => {
                 }
             )
         );
+    });
+
+    test("handles a NOT_PINNED rejection of the display names request", async () => {
+        const { restore, rejected } = rejectSendWithNotPinned(
+            visualBuilderPostMessage as any,
+            VisualBuilderPostMessageEvents.GET_FIELD_DISPLAY_NAMES
+        );
+
+        try {
+            await expectNoUnhandledRejection(async () => {
+                render(
+                    <FieldLabelWrapperComponent
+                        fieldMetadata={mockFieldMetadata}
+                        eventDetails={{
+                            editableElement: document.createElement("div"),
+                            cslpData: "",
+                            fieldMetadata: mockFieldMetadata,
+                        }}
+                        parentPaths={[]}
+                        getParentEditableElement={() =>
+                            document.createElement("div")
+                        }
+                    />
+                );
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+        } finally {
+            restore();
+        }
+
+        expect(rejected).toEqual([
+            VisualBuilderPostMessageEvents.GET_FIELD_DISPLAY_NAMES,
+        ]);
     });
 });

@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp/cslpdata";
 import { cleanIndividualFieldResidual } from "../utils/handleIndividualFields";
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
@@ -202,10 +203,12 @@ export function sendFieldEvent(options: ISendFieldEventParams): void {
                 }
             })
             .finally(() => {
-                visualBuilderPostMessage?.send(eventType, {
-                    data,
-                    fieldMetadata,
-                });
+                visualBuilderPostMessage
+                    ?.send(eventType, {
+                        data,
+                        fieldMetadata,
+                    })
+                    .catch(ignoreHostNotReadyRejection);
             });
     }
 }

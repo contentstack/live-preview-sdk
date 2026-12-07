@@ -11,7 +11,7 @@ import CommentIcon, { IActiveDiscussion } from "../CommentIcon";
 // Mock dependencies
 vi.mock("../../utils/visualBuilderPostMessage", () => ({
     default: {
-        send: vi.fn(),
+        send: vi.fn().mockResolvedValue(undefined),
         on: vi.fn(),
     },
 }));

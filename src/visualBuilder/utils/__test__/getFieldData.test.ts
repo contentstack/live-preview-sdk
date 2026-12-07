@@ -85,6 +85,14 @@ describe("getFieldData", () => {
         expect(visualBuilderPostMessage?.send).toHaveBeenCalledTimes(1);
     });
 
+    test("should return an empty string when the send rejects with NOT_PINNED", async () => {
+        vi.mocked(visualBuilderPostMessage!.send).mockRejectedValueOnce(
+            "contentstack-adv-post-message: The target window is not pinned yet"
+        );
+
+        await expect(getFieldData(mockFieldMetadata)).resolves.toBe("");
+    });
+
     test("should return an empty string if there is a post message error", async () => {
         (hasPostMessageError as Mock).mockReturnValueOnce(true);
 

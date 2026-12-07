@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import classNames from "classnames";
 import React, { useEffect, useRef, useState } from "preact/compat";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp";
@@ -30,10 +31,18 @@ interface ReferenceParentMap {
 }
 
 async function getFieldDisplayNames(fieldMetadata: CslpData[]) {
-    const result = await visualBuilderPostMessage?.send<{
-        [k: string]: string;
-    }>(VisualBuilderPostMessageEvents.GET_FIELD_DISPLAY_NAMES, fieldMetadata);
-    return result;
+    try {
+        const result = await visualBuilderPostMessage?.send<{
+            [k: string]: string;
+        }>(
+            VisualBuilderPostMessageEvents.GET_FIELD_DISPLAY_NAMES,
+            fieldMetadata
+        );
+        return result;
+    } catch (error) {
+        ignoreHostNotReadyRejection(error);
+        return undefined;
+    }
 }
 
 async function getContentTypeName(contentTypeUid: string) {

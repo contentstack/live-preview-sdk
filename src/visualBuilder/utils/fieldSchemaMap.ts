@@ -32,7 +32,10 @@ export class FieldSchemaMap {
                     {
                         contentTypeUid: content_type_uid,
                     }
-                );
+                )?.catch((error) => {
+                    delete FieldSchemaMap.fieldSchemaPromise[content_type_uid];
+                    throw error;
+                });
         }
         return FieldSchemaMap.fieldSchemaPromise[content_type_uid];
     }

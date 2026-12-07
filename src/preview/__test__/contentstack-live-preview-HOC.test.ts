@@ -18,6 +18,13 @@ import timelinePostMessage from "../../timeline/timelinePostMessage/timelinePost
 import * as inIframeModule from "../../common/inIframe";
 import { vi } from "vitest";
 
+vi.mock("@contentstack/advanced-post-message", async () => {
+    const { loopbackEventManagerModule } = await import(
+        "../../__test__/loopbackEventManager"
+    );
+    return loopbackEventManagerModule();
+});
+
 Object.defineProperty(globalThis, "crypto", {
     value: {
         getRandomValues: (arr: Array<any>) => crypto.randomBytes(arr.length),
@@ -674,6 +681,25 @@ describe("setPageContext", () => {
         ContentstackLivePreview.setPageContext(context);
 
         expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ["no ACK", "contentstack-adv-post-message: The ACK was not received"],
+        [
+            "NOT_PINNED",
+            "contentstack-adv-post-message: The target window is not pinned yet",
+        ],
+    ])("should not log an error when the post message send rejects with %s", async (_name, rejection) => {
+        vi.spyOn(inIframeModule, "inIframe").mockReturnValue(true);
+        vi.spyOn(visualBuilderPostMessage as any, "send").mockRejectedValue(
+            rejection
+        );
+        const errorSpy = vi.spyOn(PublicLogger, "error");
+
+        ContentstackLivePreview.setPageContext(context);
+        await sleep(0);
+
+        expect(errorSpy).not.toHaveBeenCalled();
     });
 
     test("should log an error when the post message send fails", async () => {

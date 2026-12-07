@@ -20,6 +20,8 @@ import {
 } from "./utils/getEntryIdentifiersInCurrentPage";
 import { resolvePageContext } from "./utils/resolvePageContext";
 import visualBuilderPostMessage from "./utils/visualBuilderPostMessage";
+import { ignoreHostNotReadyRejection } from "../common/postMessageRejection";
+import { sendInitWithRetry } from "../common/sendInitWithRetry";
 import { ignoreMissingListener } from "./utils/postMessageErrors";
 import { VisualBuilderPostMessageEvents } from "./utils/types/postMessage.types";
 
@@ -207,7 +209,7 @@ export class VisualBuilder {
                     isDisabled
                 );
             }
-        });
+        }).catch(ignoreHostNotReadyRejection);
     });
 
     // null, not "": an empty page has signature "" and must still send once.
@@ -343,8 +345,14 @@ export class VisualBuilder {
             content_type_uid: contentTypeUid,
         };
 
-        visualBuilderPostMessage
-            ?.send<IVisualBuilderInitEvent>("init", initPayload)
+        if (!visualBuilderPostMessage) {
+            return;
+        }
+
+        const eventManager = visualBuilderPostMessage;
+        sendInitWithRetry(() =>
+            eventManager.send<IVisualBuilderInitEvent>("init", initPayload)
+        )
             .then((data) => {
                 const {
                     windowType = ILivePreviewWindowType.BUILDER,
@@ -416,7 +424,7 @@ export class VisualBuilder {
                     this.notifyEntriesInPageIfChanged();
                     visualBuilderPostMessage?.send(
                         VisualBuilderPostMessageEvents.SEND_VARIANT_AND_LOCALE
-                    );
+                    ).catch(ignoreHostNotReadyRejection);
 
                     visualBuilderPostMessage?.on<{
                         scroll: boolean;

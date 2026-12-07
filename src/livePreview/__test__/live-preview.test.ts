@@ -23,6 +23,12 @@ import { LivePreviewEditButton } from "../editButton/editButton";
 import { mockLivePreviewInitEventListener } from "./mock";
 
 
+vi.mock("@contentstack/advanced-post-message", async () => {
+    const { loopbackEventManagerModule } = await import(
+        "../../__test__/loopbackEventManager"
+    );
+    return loopbackEventManagerModule();
+});
 vi.mock("../../utils/addLivePreviewQueryTags", () => ({
     addLivePreviewQueryTags: vi.fn(),
 }));

@@ -6,7 +6,7 @@ import { vi } from "vitest";
 
 vi.mock("../../utils/visualBuilderPostMessage", () => ({
     default: {
-        send: vi.fn(),
+        send: vi.fn().mockResolvedValue(undefined),
     },
 }));
 

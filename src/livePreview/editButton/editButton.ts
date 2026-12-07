@@ -463,14 +463,16 @@ export class LivePreviewEditButton {
             } = extractDetailsFromCslp(cslpTag);
 
             if (inIframe() || isOpeningInNewTab()) {
-                livePreviewPostMessage?.send("scroll", {
-                    field: fieldPathWithIndex,
-                    instancePath: instance.fieldPathWithIndex,
-                    content_type_uid,
-                    entry_uid,
-                    variant,
-                    locale,
-                });
+                livePreviewPostMessage
+                    ?.send("scroll", {
+                        field: fieldPathWithIndex,
+                        instancePath: instance.fieldPathWithIndex,
+                        content_type_uid,
+                        entry_uid,
+                        variant,
+                        locale,
+                    })
+                    .catch(() => {});
             } else {
                 try {
                     // Redirect to Contentstack edit page

@@ -15,6 +15,7 @@ import {
 } from "../livePreview/types/onEntryChangeCallback.type";
 import { PublicLogger } from "../logger/logger";
 import type { IExportedConfig, IInitData, IPageContext } from "../types/types";
+import { isHostNotReadyRejection } from "../common/postMessageRejection";
 import { VisualBuilder } from "../visualBuilder";
 import visualBuilderPostMessage from "../visualBuilder/utils/visualBuilderPostMessage";
 import {
@@ -272,9 +273,6 @@ class ContentstackLivePreview {
      */
     static setPageContext(context: IPageContext): void {
         Config.set("pageContext", context);
-        // init() fires before async data fetching, so the INIT post-message has no
-        // entry context in CSR apps. Send it now so VB can update its current entry.
-        // Only send when inside an iframe — skip when the site opens in a plain browser tab.
         if (inIframe()) {
             visualBuilderPostMessage
                 ?.send<IPageContextPostMessageEvent>(
@@ -285,6 +283,9 @@ class ContentstackLivePreview {
                     }
                 )
                 .catch((error) => {
+                    if (isHostNotReadyRejection(error)) {
+                        return;
+                    }
                     PublicLogger.error(
                         "Failed to send page context to Visual Builder.",
                         error
