@@ -28,6 +28,13 @@ const mockPostMessage = visualBuilderPostMessage as MockedObject<EventManager>;
 
 const scope = { entryUid: "entry1", locale: "en-us" };
 
+const focusOverlay = {
+    visualBuilderContainer: null,
+    overlayWrapper: null,
+    focusedToolbar: null,
+    resizeObserver: { unobserve: vi.fn() },
+} as never;
+
 const meta = (over: Record<string, unknown> = {}) =>
     ({
         entry_uid: "entry1",
@@ -56,9 +63,9 @@ describe("getEntryEditRestrictionForField", () => {
         expect(getEntryEditRestrictionForField(meta())).toBe(
             ENTRY_RESTRICTION_MESSAGES.unlocalized
         );
-        setEntryEditRestriction(scope, "entryLocked");
+        setEntryEditRestriction(scope, "editDisabled");
         expect(getEntryEditRestrictionForField(meta())).toBe(
-            ENTRY_RESTRICTION_MESSAGES.entryLocked
+            ENTRY_RESTRICTION_MESSAGES.editDisabled
         );
         setEntryEditRestriction(scope, "unsavedVariant");
         expect(getEntryEditRestrictionForField(meta())).toBe(
@@ -119,7 +126,7 @@ describe("restriction updates", () => {
     });
 
     it("mirrors ENTRY_EDIT_RESTRICTION_UPDATE from the parent", () => {
-        useEntryEditRestrictionUpdateEvent();
+        useEntryEditRestrictionUpdateEvent(focusOverlay);
         const [event, handler] = mockPostMessage.on.mock.calls[0] as any;
         expect(event).toBe(
             VisualBuilderPostMessageEvents.ENTRY_EDIT_RESTRICTION_UPDATE
@@ -132,7 +139,7 @@ describe("restriction updates", () => {
     });
 
     it("accepts content type changes from the parent", () => {
-        useEntryEditRestrictionUpdateEvent();
+        useEntryEditRestrictionUpdateEvent(focusOverlay);
         const handler = mockPostMessage.on.mock.calls[0][1] as any;
 
         handler({ data: { ...scope, restriction: "contentTypeDeleted" } });
@@ -142,7 +149,7 @@ describe("restriction updates", () => {
     });
 
     it("ignores a restriction value it does not know", () => {
-        useEntryEditRestrictionUpdateEvent();
+        useEntryEditRestrictionUpdateEvent(focusOverlay);
         const handler = mockPostMessage.on.mock.calls[0][1] as any;
         handler({ data: { ...scope, restriction: "<img onerror=1>" } });
         expect(getEntryEditRestriction(scope)).toBeNull();
@@ -262,7 +269,7 @@ describe("content type restrictions from the editor", () => {
     it.each(ENTRY_EDIT_RESTRICTIONS)(
         "accepts %s and has a field message for it",
         (restriction) => {
-            useEntryEditRestrictionUpdateEvent();
+            useEntryEditRestrictionUpdateEvent(focusOverlay);
             const handler = mockPostMessage.on.mock.calls[0][1] as any;
 
             handler({ data: { ...scope, restriction } });
@@ -292,7 +299,7 @@ describe("content type restrictions from the editor", () => {
     });
 
     it("disables the field and says auto-draft is off for the stack", () => {
-        useEntryEditRestrictionUpdateEvent();
+        useEntryEditRestrictionUpdateEvent(focusOverlay);
         const handler = mockPostMessage.on.mock.calls[0][1] as any;
 
         handler({ data: { ...scope, restriction: "autoDraftDisabled" } });

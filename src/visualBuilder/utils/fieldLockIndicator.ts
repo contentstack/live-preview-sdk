@@ -105,7 +105,7 @@ export function peerLockMessage(lock: EntryFieldLock): string {
 export const ENTRY_RESTRICTION_MESSAGES: Record<EntryEditRestriction, string> = {
     olderVersion:
         "You're viewing an older version of this entry. Switch to the latest version to edit.",
-    entryLocked:
+    editDisabled:
         "This entry was updated by someone else. Reload the entry to keep editing.",
     contentTypeUpdated:
         "This entry's content type was changed. Reload the entry to keep editing.",
