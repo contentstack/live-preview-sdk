@@ -30,7 +30,7 @@ export type EntryFieldLockInfo = Record<string, EntryFieldLock>;
 /** Every reason the parent can turn editing off for a whole entry scope. */
 export const ENTRY_EDIT_RESTRICTIONS = [
     "olderVersion",
-    "entryLocked",
+    "editDisabled",
     "contentTypeUpdated",
     "contentTypeDeleted",
     "autoDraftDisabled",
@@ -130,13 +130,18 @@ export function getEntryEditRestrictionWriteSeq(): number {
 
 const RESTRICTIONS: ReadonlySet<string> = new Set(ENTRY_EDIT_RESTRICTIONS);
 
+/** An editor deployed before the rename still sends `entryLocked` for `editDisabled`. */
+const LEGACY_RESTRICTIONS: ReadonlyMap<string, EntryEditRestriction> = new Map(
+    [["entryLocked", "editDisabled"]]
+);
+
 /** Narrows a value from the parent; anything unknown is treated as "no restriction". */
 export function toEntryEditRestriction(
     value: unknown
 ): EntryEditRestriction | null {
-    return typeof value === "string" && RESTRICTIONS.has(value)
-        ? (value as EntryEditRestriction)
-        : null;
+    if (typeof value !== "string") return null;
+    if (RESTRICTIONS.has(value)) return value as EntryEditRestriction;
+    return LEGACY_RESTRICTIONS.get(value) ?? null;
 }
 
 function writeRestriction(

@@ -56,9 +56,9 @@ describe("getEntryEditRestrictionForField", () => {
         expect(getEntryEditRestrictionForField(meta())).toBe(
             ENTRY_RESTRICTION_MESSAGES.unlocalized
         );
-        setEntryEditRestriction(scope, "entryLocked");
+        setEntryEditRestriction(scope, "editDisabled");
         expect(getEntryEditRestrictionForField(meta())).toBe(
-            ENTRY_RESTRICTION_MESSAGES.entryLocked
+            ENTRY_RESTRICTION_MESSAGES.editDisabled
         );
         setEntryEditRestriction(scope, "unsavedVariant");
         expect(getEntryEditRestrictionForField(meta())).toBe(
