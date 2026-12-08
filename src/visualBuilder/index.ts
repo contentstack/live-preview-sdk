@@ -451,7 +451,12 @@ export class VisualBuilder {
                     useRecalculateVariantDataCSLPValues();
                     useDraftFieldsPostMessageEvent();
                     useEntryLockInfoUpdateEvent();
-                    useEntryEditRestrictionUpdateEvent();
+                    useEntryEditRestrictionUpdateEvent({
+                        overlayWrapper: this.overlayWrapper,
+                        visualBuilderContainer: this.visualBuilderContainer,
+                        focusedToolbar: this.focusedToolbar,
+                        resizeObserver: this.resizeObserver,
+                    });
                     useVariantFieldsPostMessageEvent({ isSSR: config.ssr ?? false });
                 }
             })
