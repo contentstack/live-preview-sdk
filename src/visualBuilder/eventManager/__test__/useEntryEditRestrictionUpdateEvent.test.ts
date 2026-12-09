@@ -20,7 +20,10 @@ vi.mock("../../generators/generateOverlay", () => ({
 vi.mock("../..", () => ({
     VisualBuilder: {
         VisualBuilderGlobalState: {
-            value: { previousSelectedEditableDOM: null },
+            value: {
+                previousSelectedEditableDOM: null,
+                focusFieldValue: null as string | null,
+            },
         },
     },
 }));
@@ -53,6 +56,7 @@ beforeEach(() => {
     clearAllEntryFieldLockInfo();
     VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM =
         null;
+    VisualBuilder.VisualBuilderGlobalState.value.focusFieldValue = null;
 });
 
 describe("useEntryEditRestrictionUpdateEvent", () => {
@@ -64,6 +68,22 @@ describe("useEntryEditRestrictionUpdateEvent", () => {
         expect(hideOverlay).toHaveBeenCalledWith(
             expect.objectContaining({ noTrigger: true })
         );
+    });
+
+    it("keeps the text typed before the restriction when it ends the edit", () => {
+        focusField("page.entry1.en-us.title");
+        VisualBuilder.VisualBuilderGlobalState.value.focusFieldValue =
+            "Single base";
+        let focusFieldValueOnHide: string | null | undefined;
+        vi.mocked(hideOverlay).mockImplementation(() => {
+            focusFieldValueOnHide =
+                VisualBuilder.VisualBuilderGlobalState.value.focusFieldValue;
+        });
+
+        receive({ ...scope, restriction: "editDisabled" });
+
+        expect(hideOverlay).toHaveBeenCalledTimes(1);
+        expect(focusFieldValueOnHide).toBeNull();
     });
 
     it("ends an edit on a variant field when its base entry's edits were disabled", () => {

@@ -46,15 +46,13 @@ export function useEntryEditRestrictionUpdateEvent(
                 { entryUid, locale, ...(variantUid ? { variantUid } : {}) },
                 toEntryEditRestriction(restriction)
             );
-            // A field checks its entry's restriction only when it gains focus, so the field being
-            // edited when one lands would stay editable. End that edit and put back the value it
-            // had on focus; nothing typed since is sent to the parent. A field that was already
-            // restricted when focused shows its reason, so it stays as it is.
             if (
                 focusedField &&
                 !wasRestricted &&
                 getEntryEditRestrictionForField(focusedField)
             ) {
+                VisualBuilder.VisualBuilderGlobalState.value.focusFieldValue =
+                    null;
                 hideOverlay({
                     visualBuilderContainer: focusOverlay.visualBuilderContainer,
                     visualBuilderOverlayWrapper: focusOverlay.overlayWrapper,
