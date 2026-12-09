@@ -5,6 +5,7 @@ import { CaretRightIcon, FormIcon } from "../components/icons";
 import { startEditingPositionClass } from "../components/startEditingButton";
 import { visualBuilderStyles } from "../visualBuilder.style";
 import { dockStyles } from "./dock.style";
+import { previewReload } from "./previewReload";
 import {
     isEditorReloading,
     rememberFormOpen,
@@ -120,6 +121,9 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
         document.body.append(toggle);
     }
 
+    const preview = previewReload();
+    panel.addEventListener("load", preview.endPanelHolds);
+
     // The builder hides its cursor and outlines when the pointer leaves the page, and the dock (handle, open button) is not the page.
     // Over the panel's cross-origin frame the page gets no events at all, so the panel reports it.
     let offPage = false;
@@ -133,7 +137,8 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
     const onDock = (target: EventTarget | null) =>
         handle.contains(target as Node) ||
         close.contains(target as Node) ||
-        !!toggle?.contains(target as Node);
+        !!toggle?.contains(target as Node) ||
+        preview.owns(target as Node);
     document.addEventListener("mousemove", ({ target }) =>
         setOffPage(busy || onDock(target))
     );
@@ -186,6 +191,7 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
         close.hidden = !open || modal;
         close.style.right = `${width}px`;
         if (toggle) toggle.hidden = open !== false || modal;
+        preview.placeAt(open && !modal ? width : 0, Boolean(toggle));
     };
     const resizeTo = (next: number) => {
         width = clamp(next);
@@ -213,8 +219,20 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
             reopening = false;
             open = Boolean(data.open);
         }
-        if (data.type === "modal-visibility") modal = Boolean(data.open);
-        if (data.type === "canvas-busy") setBusy(Boolean(data.busy));
+        if (data.type === "modal-visibility") {
+            modal = Boolean(data.open);
+            preview.setEditing("modal", modal);
+        }
+        if (
+            data.type === "canvas-busy" &&
+            (!data.busy || preview.mode() === "auto")
+        )
+            setBusy(Boolean(data.busy));
+        if (data.type === "preview-hold")
+            preview.holdForPanel(String(data.id), Boolean(data.active));
+        if (data.type === "preview-stale") preview.onStale();
+        if (data.type === "open-preview-reload-settings")
+            preview.openSettings();
         if (data.type === "show-editor-tab") showEditorTab(data.tabName);
         layout();
     });

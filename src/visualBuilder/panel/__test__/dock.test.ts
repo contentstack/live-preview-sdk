@@ -333,6 +333,12 @@ describe("dockPanel", () => {
                 })
             );
         const isBusy = () => document.documentElement.classList.contains(BUSY);
+        beforeEach(() => {
+            localStorage.setItem(
+                "cs-builder-preview-reload",
+                JSON.stringify({ mode: "auto" })
+            );
+        });
         const pageEvents = () => {
             const seen: string[] = [];
             const root = document.documentElement;
@@ -344,6 +350,7 @@ describe("dockPanel", () => {
         afterEach(() => {
             document.documentElement.classList.remove(BUSY);
             sessionStorage.clear();
+            localStorage.removeItem("cs-builder-preview-reload");
         });
 
         test("shows the waiting cursor over the page", () => {
