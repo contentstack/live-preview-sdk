@@ -208,6 +208,38 @@ describe("cslp tooltip", () => {
         descPara?.dispatchEvent(hoverEvent);
     });
 
+    test("should send the instance path in preview-field when the redirect is for a group instance", () => {
+        Config.replace({
+            enable: true,
+            stackDetails: {
+                apiKey: "sample-api-key",
+                environment: "sample-environment",
+            },
+        });
+        const instancePara = document.createElement("div");
+        instancePara.setAttribute(
+            "data-cslp",
+            "content-type-1.entry-uid-1.en-us.cards.1"
+        );
+        document.body.appendChild(instancePara);
+        new LivePreviewEditButton();
+        vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
+
+        instancePara.dispatchEvent(
+            new CustomEvent("mouseover", { bubbles: true })
+        );
+        (
+            document.querySelector(
+                "[data-test-id='cslp-singular-edit-button']"
+            ) as HTMLDivElement
+        ).click();
+
+        expect(window.open).toHaveBeenCalledWith(
+            expect.stringContaining("&preview-field=cards.1&"),
+            "_blank"
+        );
+    });
+
     test("should redirect to page when edit tag button is clicked with added branch", () => {
         Config.replace({
             enable: true,
@@ -456,57 +488,68 @@ describe("cslp tooltip", () => {
 
         locationSpy.mockRestore();
     });
-    test("should send postMessage for scroll when button is clicked inside an iframe", () => {
-        const { location } = window;
+    test.each([
+        ["a single field", "field-title", "field-title"],
+        ["a group instance", "cards.1", "cards"],
+        [
+            "an instance in a block",
+            "sections.0.card.items.1",
+            "sections.0.card.items",
+        ],
+        ["a field in an instance", "cards.1.blurb", "cards.1.blurb"],
+    ])(
+        "should send the field and instance path for %s in the scroll postMessage inside an iframe",
+        (_kind, path, field) => {
+            const { location } = window;
+            const locationSpy = vi
+                .spyOn(window, "location", "get")
+                .mockImplementation(() => {
+                    const mockLocation = JSON.parse(JSON.stringify(location));
+                    mockLocation.href = "https://example.com";
+                    return mockLocation;
+                });
+            const topLocationSpy = vi
+                .spyOn(window, "top", "get")
+                .mockImplementation(() => {
+                    const mockLocation = JSON.parse(JSON.stringify(location));
+                    mockLocation.href = "https://example1.com";
+                    return mockLocation;
+                });
+            const instancePara = document.createElement("div");
+            instancePara.setAttribute(
+                "data-cslp",
+                `content-type-1.entry-uid-1.en-us.${path}`
+            );
+            document.body.appendChild(instancePara);
 
-        const locationSpy = vi
-            .spyOn(window, "location", "get")
-            .mockImplementation(() => {
-                const mockLocation = JSON.parse(JSON.stringify(location));
-                mockLocation.href = "https://example.com";
-                return mockLocation;
+            new LivePreviewEditButton();
+            if (!livePreviewPostMessage) {
+                throw new Error("livePreviewPostMessage is not defined");
+            }
+            const spiedPostMessage = vi.spyOn(livePreviewPostMessage, "send");
+
+            instancePara.dispatchEvent(
+                new CustomEvent("mouseover", { bubbles: true })
+            );
+            (
+                document.querySelector(
+                    "[data-test-id='cslp-singular-edit-button']"
+                ) as HTMLDivElement
+            )?.click();
+
+            expect(spiedPostMessage).toHaveBeenCalledWith("scroll", {
+                field,
+                instancePath: path,
+                content_type_uid: "content-type-1",
+                entry_uid: "entry-uid-1",
+                locale: "en-us",
             });
 
-        const topLocationSpy = vi
-            .spyOn(window, "top", "get")
-            .mockImplementation(() => {
-                const mockLocation = JSON.parse(JSON.stringify(location));
-                mockLocation.href = "https://example1.com";
-                return mockLocation;
-            });
-
-        new LivePreviewEditButton();
-
-        const singularEditButton = document.querySelector(
-            "[data-test-id='cslp-singular-edit-button']"
-        ) as HTMLDivElement;
-
-        const titlePara = document.querySelector("[data-test-id='title-para']");
-
-        if (!livePreviewPostMessage) {
-            throw new Error("livePreviewPostMessage is not defined");
+            locationSpy.mockRestore();
+            topLocationSpy.mockRestore();
+            spiedPostMessage.mockRestore();
         }
-        const spiedPostMessage = vi.spyOn(livePreviewPostMessage, "send");
-
-        const hoverEvent = new CustomEvent("mouseover", {
-            bubbles: true,
-        });
-
-        titlePara?.dispatchEvent(hoverEvent);
-
-        singularEditButton?.click();
-
-        expect(spiedPostMessage).toHaveBeenCalledWith("scroll", {
-            field: "field-title",
-            content_type_uid: "content-type-1",
-            entry_uid: "entry-uid-1",
-            locale: "en-us",
-        });
-
-        locationSpy.mockRestore();
-        topLocationSpy.mockRestore();
-        spiedPostMessage.mockRestore();
-    });
+    );
 
     test("should disable the edit button when the editButton config is disabled", async () => {
         Config.replace({
