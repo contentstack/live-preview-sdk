@@ -82,6 +82,17 @@ export function dockStyles() {
         `,
         "visual-builder__panel-toggle": css`
             cursor: pointer;
+            z-index: 2147483647 !important;
+        `,
+        "visual-builder__page--docked": css`
+            scrollbar-width: none;
+            & body {
+                scrollbar-width: none;
+            }
+            &::-webkit-scrollbar,
+            & body::-webkit-scrollbar {
+                display: none;
+            }
         `,
         // The framed editor's side form resize bar: a full-height 2px line in venus lavender-purple P-500.
         "visual-builder__panel-resize-grip": css`

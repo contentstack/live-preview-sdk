@@ -29,6 +29,19 @@ const formShows = (
         })
     );
 
+const PAGE_DOCKED = "visual-builder__page--docked";
+const rulesFor = (className: string) => {
+    const css = [...document.querySelectorAll("style#_goober")]
+        .map((style) => style.textContent)
+        .join("")
+        .replace(/\s/g, "");
+    return [...css.matchAll(new RegExp(`\\.${className}\\{([^}]*)\\}`, "g"))]
+        .map((m) => m[1])
+        .join(";");
+};
+const zIndexOf = (className: string) =>
+    Number(/z-index:(\d+)/.exec(rulesFor(className))?.[1] ?? 0);
+
 describe("dockPanel", () => {
     afterEach(() => {
         document.body.innerHTML = "";
@@ -182,6 +195,21 @@ describe("dockPanel", () => {
             formShows(true, window);
 
             expect(panels()[0].style.width).toBe("0px");
+        });
+
+        test("reaches the window's edge: the page's own scrollbar is hidden while the form shows", () => {
+            dockPanel(PANEL_URL);
+            const docked = () =>
+                document.documentElement.classList.contains(PAGE_DOCKED);
+
+            formShows(true);
+            expect(docked()).toBe(true);
+            expect(rulesFor(dockStyles()[PAGE_DOCKED])).toContain(
+                "scrollbar-width:none"
+            );
+
+            formShows(false);
+            expect(docked()).toBe(false);
         });
 
         test("stays collapsed when the window resizes", () => {
@@ -485,6 +513,17 @@ describe("dockPanel", () => {
             expect(toggle().hidden).toBe(false);
             expect(toggle().type).toBe("button");
             expect(toggle().getAttribute("aria-label")).toBeTruthy();
+        });
+
+        test("sits above the builder's hover outlines on the page", () => {
+            dockPanel(PANEL_URL);
+            formShows(false);
+
+            expect(
+                zIndexOf(dockStyles()["visual-builder__panel-toggle"])
+            ).toBeGreaterThan(
+                zIndexOf(visualBuilderStyles()["visual-builder__hover-outline"])
+            );
         });
 
         test("looks like Start Editing, as an icon with no label", () => {

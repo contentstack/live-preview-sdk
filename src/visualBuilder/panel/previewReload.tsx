@@ -280,7 +280,12 @@ export function previewReload() {
             "visual-builder__preview-reload--counting",
             "visual-builder__preview-reload--held"
         );
-        if (!pending || choice?.mode !== "pause") return;
+        if (!pending) return;
+        if (choice?.mode === "auto") {
+            if (!editing.size) reload();
+            return;
+        }
+        if (choice?.mode !== "pause") return;
         if (editing.size) {
             button.classList.add("visual-builder__preview-reload--held");
             return;
@@ -348,13 +353,13 @@ export function previewReload() {
         mode: (): PreviewReloadMode | undefined => readChoice()?.mode,
         onStale() {
             const choice = readChoice();
-            if (choice?.mode === "auto") return reload();
-            showButton();
-            if (choice?.mode !== "pause") return;
+            if (choice?.mode !== "auto") showButton();
+            if (choice?.mode !== "pause" && choice?.mode !== "auto") return;
             pending = true;
             watchPageEditing();
             countDown();
         },
+        held: () => editing.size > 0,
         setEditing,
         holdForPanel,
         endPanelHolds,

@@ -2,6 +2,8 @@ import type { MockInstance } from "vitest";
 import { act } from "@testing-library/preact";
 import { dockPanel } from "../dock";
 import { isEditorReloading } from "../editorReload";
+import { previewReloadStyles } from "../previewReload.style";
+import { visualBuilderStyles } from "../../visualBuilder.style";
 
 const PANEL_URL = "https://visual-builder.contentstack.com/panel/index.html";
 const STORAGE_KEY = "cs-builder-preview-reload";
@@ -309,6 +311,63 @@ describe("reloading the preview of an SSR site on the user's terms", () => {
 
             expect(document.documentElement.classList.contains(BUSY)).toBe(
                 true
+            );
+        });
+    });
+
+    test("the button sits above the builder's hover outlines on the page", () => {
+        dockPanel(PANEL_URL);
+        previewStale();
+        const css = [...document.querySelectorAll("style#_goober")]
+            .map((style) => style.textContent)
+            .join("")
+            .replace(/\s/g, "");
+        const zIndexOf = (className: string) =>
+            Number(
+                new RegExp(`\\.${className}\\{[^}]*?z-index:(\\d+)`).exec(
+                    css
+                )?.[1] ?? 0
+            );
+
+        expect(
+            zIndexOf(previewReloadStyles()["visual-builder__preview-reload"])
+        ).toBeGreaterThan(
+            zIndexOf(visualBuilderStyles()["visual-builder__hover-outline"])
+        );
+    });
+
+    describe("Auto, while the user is still editing", () => {
+        const hold = (active: boolean) =>
+            fromPanel({ type: "preview-hold", id: "form-focus", active });
+        beforeEach(() => {
+            choose({ mode: "auto" });
+            dockPanel(PANEL_URL);
+        });
+
+        test("waits while a side form field has focus, then reloads as soon as it loses it", () => {
+            hold(true);
+            previewStale();
+            expect(go).not.toHaveBeenCalled();
+            expect(reloadButton()).toBeNull();
+
+            hold(false);
+            expect(go).toHaveBeenCalledTimes(1);
+            expect(isEditorReloading()).toBe(true);
+        });
+
+        test("does not reload when the user leaves a field with nothing changed", () => {
+            hold(true);
+            hold(false);
+
+            expect(go).not.toHaveBeenCalled();
+        });
+
+        test("leaves the page usable while it waits, so a click on it can end the edit", () => {
+            hold(true);
+            fromPanel({ type: "canvas-busy", busy: true });
+
+            expect(document.documentElement.classList.contains(BUSY)).toBe(
+                false
             );
         });
     });

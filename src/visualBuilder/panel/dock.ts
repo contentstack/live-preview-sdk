@@ -24,6 +24,7 @@ const HANDLE_OFFSET = 4;
 const WIDTH_KEY = "cs-builder-panel-width";
 const DRAGGING = "visual-builder__panel-resize-handle--dragging";
 const BUSY = "visual-builder__page--busy";
+const DOCKED = "visual-builder__page--docked";
 
 // The name the Visual Editor tab gives itself for this (see relayModals.ts in Visual Editor).
 const EDITOR_TAB_NAME = /^cs-vb-relay-[\w-]{1,64}$/;
@@ -187,6 +188,8 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
         panel.style.width = modal ? "100vw" : `${open ? width : 0}px`;
         panel.style.borderLeftWidth = open && !modal ? "" : "0";
         document.documentElement.style.marginRight = open ? `${width}px` : "";
+        document.documentElement.classList.toggle(DOCKED, !!open);
+        document.documentElement.classList.toggle(dockStyles()[DOCKED], !!open);
         handle.hidden = !open || modal;
         close.hidden = !open || modal;
         close.style.right = `${width}px`;
@@ -225,7 +228,7 @@ export function dockPanel(panelUrl: string): HTMLIFrameElement {
         }
         if (
             data.type === "canvas-busy" &&
-            (!data.busy || preview.mode() === "auto")
+            (!data.busy || (preview.mode() === "auto" && !preview.held()))
         )
             setBusy(Boolean(data.busy));
         if (data.type === "preview-hold")

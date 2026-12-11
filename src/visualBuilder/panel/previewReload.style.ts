@@ -17,7 +17,7 @@ export function previewReloadStyles() {
     return {
         "visual-builder__preview-reload": css`
             position: fixed;
-            z-index: 2147483646;
+            z-index: 2147483647;
             box-sizing: border-box;
             height: 40px;
             margin: 0;
