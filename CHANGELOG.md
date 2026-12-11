@@ -1,16 +1,64 @@
 # Changelog
 
+## [v4.7.0](https://github.com/contentstack/live-preview-sdk/compare/v4.6.1...v4.7.0)
+
+> 7 December 2026
+
+### New Features
+
+- feat(visual-builder): send the Studio template with Start Editing (COMS-2635) (Deepak Kharah - [#681](https://github.com/contentstack/live-preview-sdk/pull/681))
+
+### Fixes
+
+- fix(live-preview): send the instance path with the Edit button's scroll message (Karan Bhavesh Gandhi - [#696](https://github.com/contentstack/live-preview-sdk/pull/696))
+- fix(deps): clear npm audit findings (Hitesh Shetty - [#688](https://github.com/contentstack/live-preview-sdk/pull/688))
+- fix(security): bump dompurify to patch multiple XSS advisories (sync to develop_v4) (Hitesh Shetty - [#685](https://github.com/contentstack/live-preview-sdk/pull/685))
+
+### Chores And Housekeeping
+
+- chore: sync main into develop_v4 (v4.6.1) (Kirtesh Suthar - [#699](https://github.com/contentstack/live-preview-sdk/pull/699))
+- chore(security): add ggshield secret scan to husky hooks (Hitesh Shetty - [#691](https://github.com/contentstack/live-preview-sdk/pull/691))
+- chore(security): add ggshield secret scan to husky hooks (Hitesh Shetty - [#690](https://github.com/contentstack/live-preview-sdk/pull/690))
+- chore: move CI and dev tooling to Node 24 (Hitesh Shetty - [#689](https://github.com/contentstack/live-preview-sdk/pull/689))
+
+### New Features
+
+- feat(visual-builder): send the Studio template with Start Editing (Deepak Kharah - [f82eb89](https://github.com/contentstack/live-preview-sdk/commit/f82eb894dd78b90ca545d14b00485cad4b7c77dc))
+
+### Fixes
+
+- fix(visual-builder): keep the Studio template when two sources name the entry (Deepak Kharah - [978020b](https://github.com/contentstack/live-preview-sdk/commit/978020b5dbf4a86ba38bfae0cdab48582d2e0603))
+- fix(edit-button): send the instance path in the redirect too (Karan Gandhi - [e4d012a](https://github.com/contentstack/live-preview-sdk/commit/e4d012af211308411498c142bef03783021aa9f7))
+- fix(visual-builder): skip an empty Studio template and pin what PAGE_CONTEXT sends (Deepak Kharah - [0f39b63](https://github.com/contentstack/live-preview-sdk/commit/0f39b6307d95904d19013cffbe4e8a0e35d523aa))
+
+### Chores And Housekeeping
+
+- chore: run unit tests on Node 24 (Hitesh Shetty - [a9818f0](https://github.com/contentstack/live-preview-sdk/commit/a9818f0f8b25e3c23938d6aca8bc114db733daf1))
+
+### Changes to Test Assests
+
+- test(live-preview): fold the single-field scroll case into the instance-path table (Karan Gandhi - [0d221bf](https://github.com/contentstack/live-preview-sdk/commit/0d221bf389bf0f329388779e6ece3e589d2158ce))
+
 ## [v4.6.1](https://github.com/contentstack/live-preview-sdk/compare/v4.6.0...v4.6.1)
 
 > 6 November 2026
 
 ### Fixes
 
-- fix(security): bump dompurify to patch multiple XSS advisories (Claude - [bde4d0e](https://github.com/contentstack/live-preview-sdk/commit/bde4d0e0646fba2fec53e09dc97246bca7cac90d))
+- fix(security): bump dompurify to patch multiple XSS advisories (Hitesh Shetty - [#682](https://github.com/contentstack/live-preview-sdk/pull/682))
+
+### General Changes
+
+- release: v4.6.1 (Hitesh Shetty - [#687](https://github.com/contentstack/live-preview-sdk/pull/687))
+- release: v4.6.1 (Hitesh Shetty - [#686](https://github.com/contentstack/live-preview-sdk/pull/686))
+
+### Fixes
+
+- fix: update CDN version to 4.6.1 in README (Hitesh Shetty - [449fbb6](https://github.com/contentstack/live-preview-sdk/commit/449fbb6dff6ae6b67bc1ea1d78172bedbc6794ec))
 
 ## [v4.6.0](https://github.com/contentstack/live-preview-sdk/compare/v4.5.3...v4.6.0)
 
-> 29 October 2026
+> 4 November 2026
 
 ### New Features
 
@@ -18,12 +66,23 @@
 - feat(visual-builder): edit entry tags from the canvas toolbar (sairaj-cs - [#670](https://github.com/contentstack/live-preview-sdk/pull/670))
 - feat(field-toolbar): show the Edit button for Taxonomy fields on the canvas toolbar (Sahil Chalke - [#669](https://github.com/contentstack/live-preview-sdk/pull/669))
 - feat(visual-builder): edit Select fields from the canvas toolbar (Hitesh Shetty - [#668](https://github.com/contentstack/live-preview-sdk/pull/668))
-- feat(visual-builder): notify the editor when the entries on the page change (sairaj-cs - [#662](https://github.com/contentstack/live-preview-sdk/pull/662))
+- feat(VB-2354): notify the editor when the entries on the page change (sairaj-cs - [#662](https://github.com/contentstack/live-preview-sdk/pull/662))
 
 ### Fixes
 
 - fix(visual-builder): name the hovered entry in the reference map request (Kirtesh Suthar - [#672](https://github.com/contentstack/live-preview-sdk/pull/672))
 - fix(security): bump dompurify to patch DOM XSS advisory (Hitesh Shetty - [#660](https://github.com/contentstack/live-preview-sdk/pull/660))
+
+### Chores And Housekeeping
+
+- chore: sync main into stage_v4 for v4.6.0 (Karan Bhavesh Gandhi - [#677](https://github.com/contentstack/live-preview-sdk/pull/677))
+- chore: sync stage_v4 into develop_v4 after v4.6.0 (Karan Bhavesh Gandhi - [#676](https://github.com/contentstack/live-preview-sdk/pull/676))
+
+### General Changes
+
+- release: v4.6.0 (Karan Bhavesh Gandhi - [#678](https://github.com/contentstack/live-preview-sdk/pull/678))
+- release: promote develop_v4 to stage_v4 (Karan Bhavesh Gandhi - [#675](https://github.com/contentstack/live-preview-sdk/pull/675))
+- release: v4.6.0 (develop_v4 to stage_v4) (Karan Bhavesh Gandhi - [#674](https://github.com/contentstack/live-preview-sdk/pull/674))
 
 ### New Features
 
@@ -33,6 +92,11 @@
 ### Fixes
 
 - fix(field-toolbar): explain Taxonomy add buttons and tidy Taxonomy toolbar tests (Claude - [2d2036c](https://github.com/contentstack/live-preview-sdk/commit/2d2036c05ec48b10cb853a1e1aee09e1a536b079))
+- fix: update CDN version to 4.6.0 in README (Hitesh Shetty - [b732cd8](https://github.com/contentstack/live-preview-sdk/commit/b732cd80b1d539d67ec99adb602eba10bda5cff3))
+
+### Documentation Changes
+
+- docs(changelog): add the reference map fix to v4.6.0 (Karan Gandhi - [16bb292](https://github.com/contentstack/live-preview-sdk/commit/16bb2923d4063b338eaaf8fcabfe68edbd7a7aa7))
 
 ### Refactoring and Updates
 
@@ -41,6 +105,10 @@
 ### Changes to Test Assests
 
 - test(field-toolbar): drop Boolean tests that other toolbar tests already cover (Claude - [88b0ee2](https://github.com/contentstack/live-preview-sdk/commit/88b0ee256c36b4d75d162238d228eb7f3586680d))
+
+### General Changes
+
+- Updated codeowners (Aravind Kumar - [38ea4bf](https://github.com/contentstack/live-preview-sdk/commit/38ea4bfd009e455ea8fa5bdec74ea7eab5309e82))
 
 ## [v4.5.3](https://github.com/contentstack/live-preview-sdk/compare/v4.5.2...v4.5.3)
 
@@ -93,15 +161,9 @@
 
 - chore(ci): pin vitest-coverage-report-action to a commit sha (Kirtesh Suthar - [fd8e6af](https://github.com/contentstack/live-preview-sdk/commit/fd8e6af5a8b4b5c8cdd512955180b943616c0c26))
 
-### General Changes
-
-- Update npm-publish.yml (Aravind Kumar - [60ce24f](https://github.com/contentstack/live-preview-sdk/commit/60ce24f4c53467294a9b52307337d670a404eec9))
-- Delete .github/workflows/npm-alpha-publish.yml (Aravind Kumar - [71a26ad](https://github.com/contentstack/live-preview-sdk/commit/71a26ad7dc3a9534c2513858a0fa574fd8940be4))
-- Update npm-publish.yml (Aravind Kumar - [89811da](https://github.com/contentstack/live-preview-sdk/commit/89811da4bf36528c30d2efc14c5d01594234a501))
-
 ## [v4.5.1](https://github.com/contentstack/live-preview-sdk/compare/v4.5.0...v4.5.1)
 
-> 11 September 2026
+> 15 September 2026
 
 ### Fixes
 
@@ -135,6 +197,9 @@
 
 ### General Changes
 
+- Update npm-publish.yml (Aravind Kumar - [60ce24f](https://github.com/contentstack/live-preview-sdk/commit/60ce24f4c53467294a9b52307337d670a404eec9))
+- Delete .github/workflows/npm-alpha-publish.yml (Aravind Kumar - [71a26ad](https://github.com/contentstack/live-preview-sdk/commit/71a26ad7dc3a9534c2513858a0fa574fd8940be4))
+- Update npm-publish.yml (Aravind Kumar - [89811da](https://github.com/contentstack/live-preview-sdk/commit/89811da4bf36528c30d2efc14c5d01594234a501))
 - Updated codeowners (Aravind Kumar - [4183387](https://github.com/contentstack/live-preview-sdk/commit/41833878124126b1cf74d92d8501f1d1eda1c06f))
 
 ## [v4.5.0](https://github.com/contentstack/live-preview-sdk/compare/v4.4.5...v4.5.0)

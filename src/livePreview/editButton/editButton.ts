@@ -459,11 +459,13 @@ export class LivePreviewEditButton {
                 locale,
                 variant,
                 fieldPathWithIndex,
+                instance,
             } = extractDetailsFromCslp(cslpTag);
 
             if (inIframe() || isOpeningInNewTab()) {
                 livePreviewPostMessage?.send("scroll", {
                     field: fieldPathWithIndex,
+                    instancePath: instance.fieldPathWithIndex,
                     content_type_uid,
                     entry_uid,
                     variant,
@@ -477,7 +479,7 @@ export class LivePreviewEditButton {
                         locale,
                         entry_uid,
                         variant,
-                        fieldPathWithIndex
+                        instance.fieldPathWithIndex
                     );
 
                     window.open(redirectUrl, "_blank");
