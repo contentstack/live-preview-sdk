@@ -43,6 +43,11 @@ import { ALLOWED_MODAL_EDITABLE_FIELD } from "../../../utils/constants";
 
 global.MutationObserver = constructibleMutationObserver;
 
+vi.mock("../../../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../../../components/FieldToolbar", () => {
     return {
         default: () => {

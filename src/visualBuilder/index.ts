@@ -20,10 +20,17 @@ import {
 } from "./utils/getEntryIdentifiersInCurrentPage";
 import { resolvePageContext } from "./utils/resolvePageContext";
 import visualBuilderPostMessage from "./utils/visualBuilderPostMessage";
-import { ignoreHostNotReadyRejection } from "../common/postMessageRejection";
+import {
+    ignoreHostNotReadyRejection,
+    isHostNotReadyRejection,
+} from "../common/postMessageRejection";
 import { sendInitWithRetry } from "../common/sendInitWithRetry";
 import { ignoreMissingListener } from "./utils/postMessageErrors";
-import { VisualBuilderPostMessageEvents } from "./utils/types/postMessage.types";
+import {
+    IPageContextPostMessageEvent,
+    VisualBuilderPostMessageEvents,
+} from "./utils/types/postMessage.types";
+import { PublicLogger } from "../logger/logger";
 
 import { debounce, isEqual } from "lodash-es";
 import { extractDetailsFromCslp, isValidCslp } from "../cslp";
@@ -349,6 +356,11 @@ export class VisualBuilder {
             return;
         }
 
+        if (!inIframe()) {
+            generateStartEditingButton();
+            return;
+        }
+
         const eventManager = visualBuilderPostMessage;
         sendInitWithRetry(() =>
             eventManager.send<IVisualBuilderInitEvent>("init", initPayload)
@@ -360,6 +372,7 @@ export class VisualBuilder {
                     collab,
                 } = data || {};
                 Config.set("windowType", windowType);
+                this.sendPageContext();
                 Config.set(
                     "stackDetails.masterLocale",
                     stackDetails?.masterLocale || "en-us"
@@ -456,10 +469,30 @@ export class VisualBuilder {
                     useVariantFieldsPostMessageEvent({ isSSR: config.ssr ?? false });
                 }
             })
-            .catch(() => {
-                if (!inIframe()) {
-                    generateStartEditingButton();
+            .catch(() => {});
+    }
+
+    private sendPageContext(): void {
+        const pageContext = Config.get().pageContext;
+        if (!pageContext) {
+            return;
+        }
+        visualBuilderPostMessage
+            ?.send<IPageContextPostMessageEvent>(
+                VisualBuilderPostMessageEvents.PAGE_CONTEXT,
+                {
+                    entryUid: pageContext.entryUid,
+                    contentTypeUid: pageContext.contentTypeUid,
                 }
+            )
+            .catch((error) => {
+                if (isHostNotReadyRejection(error)) {
+                    return;
+                }
+                PublicLogger.error(
+                    "Failed to send page context to Visual Builder.",
+                    error
+                );
             });
     }
 

@@ -7,6 +7,11 @@ import {
 } from "../../__test__/notPinnedRejection";
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 
+vi.mock("../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../utils/visualBuilderPostMessage", () => ({
     __esModule: true,
     default: {

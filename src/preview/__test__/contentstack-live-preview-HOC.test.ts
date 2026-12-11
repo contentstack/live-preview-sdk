@@ -18,6 +18,11 @@ import timelinePostMessage from "../../timeline/timelinePostMessage/timelinePost
 import * as inIframeModule from "../../common/inIframe";
 import { vi } from "vitest";
 
+vi.mock("../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("@contentstack/advanced-post-message", async () => {
     const { loopbackEventManagerModule } = await import(
         "../../__test__/loopbackEventManager"

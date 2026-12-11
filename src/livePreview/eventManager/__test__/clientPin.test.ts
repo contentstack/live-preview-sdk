@@ -187,4 +187,33 @@ describe("client pin on the managers", () => {
         expect(posted(host)).toHaveLength(0);
         expect(errorSpy).not.toHaveBeenCalled();
     });
+
+    it("does not answer a timeline request while init got no reply", async () => {
+        const errorSpy = vi
+            .spyOn(console, "error")
+            .mockImplementation(() => {});
+        const { timeline } = await loadManagers();
+        const handler = vi.fn();
+        timeline.on("send-cslp-data", handler);
+
+        window.dispatchEvent(
+            new MessageEvent("message", {
+                source: host,
+                origin: APP_ORIGIN,
+                data: {
+                    eventManager: "contentstack-adv-post-message",
+                    channel: "timeline",
+                    type: "send-cslp-data",
+                    payload: {},
+                    error: undefined,
+                    metadata: { hash: "request-1", nature: "REQUEST" },
+                },
+            })
+        );
+        await Promise.resolve();
+
+        expect(posted(host)).toHaveLength(0);
+        expect(handler).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+    });
 });
