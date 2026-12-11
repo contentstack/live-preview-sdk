@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import { h } from "preact";
 import { VNode } from "preact";
 import { HighlightCommentIcon } from "./icons";
@@ -15,15 +16,14 @@ const HighlightedCommentIcon = (props: {
     const config = Config.get();
 
     const handleCommentModal = async () => {
-        visualBuilderPostMessage?.send(
-            VisualBuilderPostMessageEvents.OPEN_FIELD_COMMENT_MODAL,
-            {
+        visualBuilderPostMessage
+            ?.send(VisualBuilderPostMessageEvents.OPEN_FIELD_COMMENT_MODAL, {
                 fieldMetadata: data?.fieldMetadata,
                 discussion: data?.discussion,
                 fieldSchema: data?.fieldSchema,
                 absolutePath: data.absolutePath,
-            }
-        );
+            })
+            .catch(ignoreHostNotReadyRejection);
 
         toggleCollabPopup({ threadUid: "", action: "close" });
         Config.set("collab.isFeedbackMode", true);

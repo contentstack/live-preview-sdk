@@ -20,8 +20,17 @@ import {
 } from "./utils/getEntryIdentifiersInCurrentPage";
 import { resolvePageContext } from "./utils/resolvePageContext";
 import visualBuilderPostMessage from "./utils/visualBuilderPostMessage";
+import {
+    ignoreHostNotReadyRejection,
+    isHostNotReadyRejection,
+} from "../common/postMessageRejection";
+import { sendInitWithRetry } from "../common/sendInitWithRetry";
 import { ignoreMissingListener } from "./utils/postMessageErrors";
-import { VisualBuilderPostMessageEvents } from "./utils/types/postMessage.types";
+import {
+    IPageContextPostMessageEvent,
+    VisualBuilderPostMessageEvents,
+} from "./utils/types/postMessage.types";
+import { PublicLogger } from "../logger/logger";
 
 import { debounce, isEqual } from "lodash-es";
 import { extractDetailsFromCslp, isValidCslp } from "../cslp";
@@ -207,7 +216,7 @@ export class VisualBuilder {
                     isDisabled
                 );
             }
-        });
+        }).catch(ignoreHostNotReadyRejection);
     });
 
     // null, not "": an empty page has signature "" and must still send once.
@@ -343,8 +352,19 @@ export class VisualBuilder {
             content_type_uid: contentTypeUid,
         };
 
-        visualBuilderPostMessage
-            ?.send<IVisualBuilderInitEvent>("init", initPayload)
+        if (!visualBuilderPostMessage) {
+            return;
+        }
+
+        if (!inIframe()) {
+            generateStartEditingButton();
+            return;
+        }
+
+        const eventManager = visualBuilderPostMessage;
+        sendInitWithRetry(() =>
+            eventManager.send<IVisualBuilderInitEvent>("init", initPayload)
+        )
             .then((data) => {
                 const {
                     windowType = ILivePreviewWindowType.BUILDER,
@@ -352,6 +372,7 @@ export class VisualBuilder {
                     collab,
                 } = data || {};
                 Config.set("windowType", windowType);
+                this.sendPageContext();
                 Config.set(
                     "stackDetails.masterLocale",
                     stackDetails?.masterLocale || "en-us"
@@ -416,7 +437,7 @@ export class VisualBuilder {
                     this.notifyEntriesInPageIfChanged();
                     visualBuilderPostMessage?.send(
                         VisualBuilderPostMessageEvents.SEND_VARIANT_AND_LOCALE
-                    );
+                    ).catch(ignoreHostNotReadyRejection);
 
                     visualBuilderPostMessage?.on<{
                         scroll: boolean;
@@ -448,10 +469,30 @@ export class VisualBuilder {
                     useVariantFieldsPostMessageEvent({ isSSR: config.ssr ?? false });
                 }
             })
-            .catch(() => {
-                if (!inIframe()) {
-                    generateStartEditingButton();
+            .catch(() => {});
+    }
+
+    private sendPageContext(): void {
+        const pageContext = Config.get().pageContext;
+        if (!pageContext) {
+            return;
+        }
+        visualBuilderPostMessage
+            ?.send<IPageContextPostMessageEvent>(
+                VisualBuilderPostMessageEvents.PAGE_CONTEXT,
+                {
+                    entryUid: pageContext.entryUid,
+                    contentTypeUid: pageContext.contentTypeUid,
                 }
+            )
+            .catch((error) => {
+                if (isHostNotReadyRejection(error)) {
+                    return;
+                }
+                PublicLogger.error(
+                    "Failed to send page context to Visual Builder.",
+                    error
+                );
             });
     }
 

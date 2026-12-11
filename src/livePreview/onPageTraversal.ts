@@ -5,12 +5,11 @@ export function handlePageTraversal(): void {
     window.addEventListener("pagehide", () => {
         const targetURL = (document.activeElement as HTMLAnchorElement).href;
         if (targetURL) {
-            livePreviewPostMessage?.send(
-                LIVE_PREVIEW_POST_MESSAGE_EVENTS.URL_CHANGE,
-                {
+            livePreviewPostMessage
+                ?.send(LIVE_PREVIEW_POST_MESSAGE_EVENTS.URL_CHANGE, {
                     targetURL,
-                }
-            );
+                })
+                .catch(() => {});
         }
     });
 }

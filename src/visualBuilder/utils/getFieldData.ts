@@ -1,6 +1,7 @@
 import { CslpData } from "../../cslp/types/cslp.types";
 import visualBuilderPostMessage from "./visualBuilderPostMessage";
 import { VisualBuilderPostMessageEvents } from "./types/postMessage.types";
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import { hasPostMessageError } from "./errorHandling";
 
 /**
@@ -14,10 +15,16 @@ export async function getFieldData(
     fieldMetadata: Pick<CslpData, "content_type_uid" | "entry_uid" | "locale">,
     entryPath?: string
 ): Promise<any> {
-    const data = await visualBuilderPostMessage?.send<{ fieldData: unknown }>(
-        VisualBuilderPostMessageEvents.GET_FIELD_DATA,
-        { fieldMetadata, entryPath: entryPath ?? "" }
-    );
+    let data;
+    try {
+        data = await visualBuilderPostMessage?.send<{ fieldData: unknown }>(
+            VisualBuilderPostMessageEvents.GET_FIELD_DATA,
+            { fieldMetadata, entryPath: entryPath ?? "" }
+        );
+    } catch (error) {
+        ignoreHostNotReadyRejection(error);
+        return "";
+    }
     
     if(hasPostMessageError(data)){
         return "";

@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import visualBuilderPostMessage from "./visualBuilderPostMessage";
 import { VisualBuilderPostMessageEvents } from "./../utils/types/postMessage.types";
 import { CslpData } from "../../cslp/types/cslp.types";
@@ -11,7 +12,8 @@ export function handleDeleteInstance(fieldMetadata: CslpData): void {
                 fieldMetadata.multipleFieldMetadata.index,
             fieldMetadata: fieldMetadata,
         })
-        .finally(closeOverlay);
+        .finally(closeOverlay)
+        .catch(ignoreHostNotReadyRejection);
 }
 
 export function handleMoveInstance(
@@ -28,7 +30,8 @@ export function handleMoveInstance(
             direction: direction,
             fieldMetadata: fieldMetadata,
         })
-        .finally(closeOverlay);
+        .finally(closeOverlay)
+        .catch(ignoreHostNotReadyRejection);
 }
 
 function closeOverlay(): void {

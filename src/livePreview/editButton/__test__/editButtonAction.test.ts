@@ -1,3 +1,7 @@
+import {
+    expectNoUnhandledRejection,
+    rejectSendWithNotPinned,
+} from "../../../__test__/notPinnedRejection";
 import crypto from "crypto";
 import { vi } from "vitest";
 import { convertObjectToMinifiedString, sleep } from "../../../__test__/utils";
@@ -488,6 +492,49 @@ describe("cslp tooltip", () => {
 
         locationSpy.mockRestore();
     });
+    it("handles a NOT_PINNED rejection of the scroll postMessage without an unhandled rejection", async () => {
+        const { location } = window;
+        vi.spyOn(window, "location", "get").mockImplementation(() => {
+            const mockLocation = JSON.parse(JSON.stringify(location));
+            mockLocation.href = "https://example.com";
+            return mockLocation;
+        });
+        vi.spyOn(window, "top", "get").mockImplementation(() => {
+            const mockLocation = JSON.parse(JSON.stringify(location));
+            mockLocation.href = "https://example1.com";
+            return mockLocation;
+        });
+        const target = document.createElement("div");
+        target.setAttribute(
+            "data-cslp",
+            "content-type-1.entry-uid-1.en-us.field-title"
+        );
+        document.body.appendChild(target);
+        new LivePreviewEditButton();
+        if (!livePreviewPostMessage) {
+            throw new Error("livePreviewPostMessage is not defined");
+        }
+        const { restore, rejected } =
+            rejectSendWithNotPinned(livePreviewPostMessage);
+
+        try {
+            await expectNoUnhandledRejection(() => {
+                target.dispatchEvent(
+                    new CustomEvent("mouseover", { bubbles: true })
+                );
+                (
+                    document.querySelector(
+                        "[data-test-id='cslp-singular-edit-button']"
+                    ) as HTMLDivElement
+                )?.click();
+            });
+        } finally {
+            restore();
+        }
+
+        expect(rejected).toEqual(["scroll"]);
+    });
+
     test.each([
         ["a single field", "field-title", "field-title"],
         ["a group instance", "cards.1", "cards"],

@@ -11,6 +11,11 @@ import { VisualBuilderPostMessageEvents } from "../../../utils/types/postMessage
 import { VisualBuilder } from "../../../index";
 import { triggerAndWaitForClickAction } from "../../../../__test__/utils";
 
+vi.mock("../../../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../../../components/FieldToolbar", () => {
     return {
         default: () => {

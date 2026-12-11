@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import classNames from "classnames";
 import { CslpData } from "../../cslp/types/cslp.types";
 import { visualBuilderStyles } from "../visualBuilder.style";
@@ -21,13 +22,18 @@ export function EmptyBlock(props: EmptyBlockProps): JSX.Element {
     const blockParentName = details.fieldSchema.display_name;
 
     async function sendAddInstanceEvent() {
-        await visualBuilderPostMessage?.send(
-            VisualBuilderPostMessageEvents.ADD_INSTANCE,
-            {
-                fieldMetadata: details.fieldMetadata,
-                index: 0,
-            }
-        );
+        try {
+            await visualBuilderPostMessage?.send(
+                VisualBuilderPostMessageEvents.ADD_INSTANCE,
+                {
+                    fieldMetadata: details.fieldMetadata,
+                    index: 0,
+                }
+            );
+        } catch (error) {
+            ignoreHostNotReadyRejection(error);
+            return;
+        }
         observeParentAndFocusNewInstance({
             parentCslp: details.fieldMetadata.cslpValue,
             index: 0,

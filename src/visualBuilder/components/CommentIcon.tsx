@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import React, { useEffect, useState } from "preact/compat";
 import { CslpData } from "../../cslp/types/cslp.types";
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
@@ -101,7 +102,7 @@ export default function CommentIcon(props: CommentIconProps) {
                 discussion:activeDiscussion,
                 fieldSchema,
             }
-        );
+        ).catch(ignoreHostNotReadyRejection);
     };
 
     if (isLoading) {

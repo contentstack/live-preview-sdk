@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import classNames from "classnames";
 import { visualBuilderStyles } from "../visualBuilder.style";
 import { EmptyAppIcon } from "./icons/EmptyAppIcon";
@@ -36,7 +37,7 @@ export const FieldLocationIcon = ({
             app,
             position: toolbarRef.current?.getBoundingClientRect(),
             DomEditStack:domEditStack
-        });
+        }).catch(ignoreHostNotReadyRejection);
     };
 
     return (

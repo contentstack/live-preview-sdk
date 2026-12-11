@@ -8,7 +8,8 @@ if (typeof window !== "undefined") {
     const eventOptions = {
         target: window.parent,
         debug: false,
-        suppressErrors: true
+        suppressErrors: true,
+        pin: { mode: "client", on: "init" } as const,
     };
 
     if (isOpeningInNewTab()) {

@@ -24,6 +24,16 @@ describe("ignoreMissingListener", () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
+    it("stays silent when the send rejects because the window is not pinned yet", () => {
+        const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});
+
+        ignoreMissingListener(EVENT)(
+            "contentstack-adv-post-message: The target window is not pinned yet"
+        );
+
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     // The shapes the library's own timeout paths reject with. Neither carries a
     // code, so both must fall through to the warning.
     it.each([

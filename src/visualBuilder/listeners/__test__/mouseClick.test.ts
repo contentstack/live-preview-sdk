@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import handleBuilderInteraction from "../mouseClick";
 import { VisualBuilder } from "../../index";
 import { FieldSchemaMap } from "../../utils/fieldSchemaMap";
+import visualBuilderPostMessage from "../../utils/visualBuilderPostMessage";
+import { expectNoUnhandledRejection, rejectSendWithNotPinned } from "../../../__test__/notPinnedRejection";
 
 vi.mock("../../utils/handleIndividualFields", () => ({
     handleIndividualFields: vi.fn().mockResolvedValue(undefined),
@@ -202,6 +204,28 @@ describe("handleBuilderInteraction — custom field multiple instance suppressio
         await handleBuilderInteraction(makeParams(editableElement));
 
         expect(addFocusOverlay).toHaveBeenCalled();
+    });
+
+    it("handles a NOT_PINNED rejection of the focus field send", async () => {
+        vi.mocked(isCustomFieldMultipleInstance).mockReturnValue(false);
+        vi.mocked(getCsDataOfElement).mockReturnValue(makeEventDetails(editableElement) as any);
+        const { restore: restoreSend, rejected } = rejectSendWithNotPinned(
+            visualBuilderPostMessage as any
+        );
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        try {
+            await expectNoUnhandledRejection(async () => {
+                await handleBuilderInteraction(makeParams(editableElement));
+            });
+        } finally {
+            restoreSend();
+        }
+
+        expect(rejected).toContain("FOCUS_FIELD");
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
     });
 
     it("does not suppress when schema not yet cached (hasFieldSchema returns false)", async () => {

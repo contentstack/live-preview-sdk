@@ -1,4 +1,8 @@
 import {
+    ignoreHostNotReadyRejection,
+    isHostNotReadyRejection,
+} from "../../common/postMessageRejection";
+import {
     cleanIndividualFieldResidual,
     handleIndividualFields,
 } from "../utils/handleIndividualFields";
@@ -275,6 +279,9 @@ function sendMouseClickPostMessage(eventDetails: any) {
             fieldMetadata: eventDetails?.fieldMetadata,
         })
         .catch((err) => {
+            if (isHostNotReadyRejection(err)) {
+                return;
+            }
             console.warn("Error while sending post message", err);
         });
 }
@@ -392,7 +399,7 @@ async function handleFieldSchemaAndIndividualFields(
 
     visualBuilderPostMessage?.send(VisualBuilderPostMessageEvents.FOCUS_FIELD, {
         DOMEditStack: getDOMEditStack(editableElement),
-    });
+    }).catch(ignoreHostNotReadyRejection);
 
     await handleIndividualFields(eventDetails, {
         visualBuilderContainer: params.visualBuilderContainer!,
