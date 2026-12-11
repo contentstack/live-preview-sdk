@@ -111,6 +111,106 @@ describe("Open in New Tab on the site", () => {
         expect(connectPanel).not.toHaveBeenCalled();
     });
 
+    describe("started from the site", () => {
+        const editorTab = () => {
+            const frame = document.createElement("iframe");
+            document.body.appendChild(frame);
+            return frame.contentWindow as Window;
+        };
+        const here = (
+            source: Window,
+            origin = "https://app.contentstack.com"
+        ) =>
+            window.dispatchEvent(
+                new MessageEvent("message", {
+                    data: { source: "cs-builder-relay", type: "here" },
+                    origin,
+                    source,
+                })
+            );
+        const showingStartEditing = async () => {
+            vi.mocked(askRelay).mockResolvedValue(null);
+            new VisualBuilder();
+            await waitFor(() => expect(startEditing()).toBeTruthy());
+        };
+
+        test("docks when the Visual Editor tab it opened says it is here", async () => {
+            await showingStartEditing();
+            vi.mocked(askRelay).mockResolvedValue(PANEL_URL);
+
+            here(editorTab());
+
+            await waitFor(() =>
+                expect(panel()?.getAttribute("src")).toBe(PANEL_URL)
+            );
+            expect(startEditing()).toBeNull();
+            expect(connectPanel).toHaveBeenCalledWith(panel());
+        });
+
+        test("keeps Start Editing when that tab does not let this stack dock", async () => {
+            await showingStartEditing();
+
+            here(editorTab());
+
+            await waitFor(() => expect(askRelay).toHaveBeenCalledTimes(2));
+            expect(startEditing()).toBeTruthy();
+            expect(panel()).toBeNull();
+        });
+
+        test("reloads at the editor's preview URL instead of docking when the page has no Live Preview", async () => {
+            await showingStartEditing();
+            vi.mocked(askRelay).mockResolvedValue(PANEL_URL);
+            const original = window.location;
+            const replace = vi.fn();
+            Object.defineProperty(window, "location", {
+                value: {
+                    href: original.href,
+                    origin: original.origin,
+                    replace,
+                },
+                configurable: true,
+            });
+            const previewUrl = `${original.origin}/?live_preview=hash_1`;
+
+            window.dispatchEvent(
+                new MessageEvent("message", {
+                    data: {
+                        source: "cs-builder-relay",
+                        type: "here",
+                        previewUrl,
+                    },
+                    origin: "https://app.contentstack.com",
+                    source: editorTab(),
+                })
+            );
+
+            await waitFor(() =>
+                expect(replace).toHaveBeenCalledWith(previewUrl)
+            );
+            expect(panel()).toBeNull();
+            Object.defineProperty(window, "location", {
+                value: original,
+                configurable: true,
+            });
+        });
+
+        test("docks one panel however often the tab says it is here", async () => {
+            await showingStartEditing();
+            vi.mocked(askRelay).mockResolvedValue(PANEL_URL);
+            const tab = editorTab();
+
+            here(tab);
+            here(tab);
+            await waitFor(() => expect(panel()).toBeTruthy());
+            here(tab);
+
+            expect(
+                document.querySelectorAll("iframe.visual-builder__panel")
+            ).toHaveLength(1);
+            expect(connectPanel).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe("once the panel's canvas is ready", () => {
         const docked = async () => {
             vi.mocked(askRelay).mockResolvedValue(PANEL_URL);

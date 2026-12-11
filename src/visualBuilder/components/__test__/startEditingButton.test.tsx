@@ -50,6 +50,65 @@ describe("StartEditingButtonComponent", () => {
         );
     });
 
+    describe("opening the editor", () => {
+        let open: ReturnType<typeof vi.spyOn>;
+
+        beforeEach(() => {
+            open = vi.spyOn(window, "open").mockReturnValue(null);
+            window.name = "";
+        });
+
+        afterEach(() => {
+            window.name = "";
+        });
+
+        test("leaves a name the site gave its own tab, and says the tab has none of ours", async () => {
+            window.name = "checkout";
+            const { getByTestId } = await asyncRender(
+                <StartEditingButtonComponent />
+            );
+
+            fireEvent.click(getByTestId("vcms-start-editing-btn"));
+
+            expect(window.name).toBe("checkout");
+            expect(String(open.mock.calls[0][0])).toContain("cs_relay=1");
+        });
+
+        test("opens Visual Editor in a new tab and keeps this page, marked as opened from the site", async () => {
+            const { getByTestId } = await asyncRender(
+                <StartEditingButtonComponent />
+            );
+            const button = getByTestId("vcms-start-editing-btn");
+
+            const kept = fireEvent.click(button);
+
+            expect(kept).toBe(false);
+            expect(open).toHaveBeenCalledTimes(1);
+            const [url, target] = open.mock.calls[0];
+            const editorUrl = new URL(String(url));
+            expect(editorUrl.origin).toBe("https://app.contentstack.com");
+            expect(editorUrl.hash).toContain("/stack/bltapikey/visual-editor?");
+            expect(window.name).toMatch(/^cs-vb-site-[\w-]+$/);
+            expect(editorUrl.hash).toContain(`cs_relay=${window.name}`);
+            expect(target).toBe("_blank");
+        });
+
+        test.each([
+            ["ctrlKey", { ctrlKey: true }],
+            ["metaKey", { metaKey: true }],
+            ["shiftKey", { shiftKey: true }],
+            ["middle button", { button: 1 }],
+        ])("leaves a %s click to the browser", async (_, init) => {
+            const { getByTestId } = await asyncRender(
+                <StartEditingButtonComponent />
+            );
+
+            fireEvent.click(getByTestId("vcms-start-editing-btn"), init);
+
+            expect(open).not.toHaveBeenCalled();
+        });
+    });
+
     test("should not render when enable is false", async () => {
         Config.set("editInVisualBuilderButton.enable", false);
         const { container } = await asyncRender(

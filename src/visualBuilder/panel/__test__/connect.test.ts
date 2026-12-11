@@ -1,5 +1,6 @@
 import Config from "../../../configManager/configManager";
 import { connectPanel } from "../connect";
+import { adoptRelayTab } from "../relayTab";
 
 const APP_ORIGIN = "https://app.contentstack.com";
 const PANEL_ORIGIN = "https://visual-builder.contentstack.com";
@@ -50,6 +51,23 @@ describe("connectPanel", () => {
         document.body.innerHTML = "";
         vi.restoreAllMocks();
         Config.reset();
+    });
+
+    test("asks the Visual Editor tab this site opened to connect, when nothing opened this site", () => {
+        Object.defineProperty(window, "opener", {
+            value: null,
+            configurable: true,
+        });
+        adoptRelayTab(relay);
+        connectPanel(panel);
+
+        loaded();
+
+        expect(relay.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "connect", nonce: "nonce-1" }),
+            APP_ORIGIN
+        );
+        adoptRelayTab(null);
     });
 
     test("introduces the host to the panel, pinned to the panel's origin", () => {

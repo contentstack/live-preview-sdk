@@ -1,4 +1,5 @@
 import Config from "../../configManager/configManager";
+import { relayTab } from "./relayTab";
 
 /**
  * Introduces the docked panel to this page and asks the Visual Editor tab to connect it.
@@ -18,7 +19,7 @@ export function connectPanel(panel: HTMLIFrameElement): void {
         ) {
             return;
         }
-        const relay = window.opener as Window | null;
+        const relay = relayTab();
         if (!relay) return;
 
         const { stackDetails, clientUrlParams } = Config.get();

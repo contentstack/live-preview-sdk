@@ -13,6 +13,7 @@ import {
 } from "../types/types";
 import { generateStartEditingButton } from "./generators/generateStartEditingButton";
 import { askRelay } from "./panel/relayHello";
+import { previewUrlToLoad, waitForRelayTab } from "./panel/relayTab";
 import { dockPanel } from "./panel/dock";
 import { connectPanel } from "./panel/connect";
 import { introducePageToPanel } from "./panel/canvas";
@@ -425,17 +426,39 @@ export class VisualBuilder {
                 }
             });
 
-        startBuilder().catch(async () => {
-            if (inIframe()) return;
-            // Opened from a Visual Editor tab with Open in New Tab on: dock instead of Start Editing.
-            const panelUrl = await askRelay();
-            if (!panelUrl) {
-                generateStartEditingButton();
-                return;
-            }
+        const dock = (panelUrl: string) => {
+            if (document.querySelector("iframe.visual-builder__panel")) return;
+            document
+                .querySelector(".visual-builder__start-editing-btn")
+                ?.remove();
             const panel = dockPanel(panelUrl);
             introducePageToPanel(panel, startBuilder);
             connectPanel(panel);
+        };
+
+        startBuilder().catch(async () => {
+            if (inIframe()) return;
+            const panelUrl = await askRelay();
+            if (panelUrl) {
+                dock(panelUrl);
+                return;
+            }
+            generateStartEditingButton();
+            let asking = false;
+            const stopWaiting = waitForRelayTab(async (previewUrl) => {
+                if (asking) return;
+                asking = true;
+                const answer = await askRelay();
+                asking = false;
+                if (!answer) return;
+                stopWaiting();
+                const load = previewUrlToLoad(previewUrl);
+                if (load) {
+                    window.location.replace(load);
+                    return;
+                }
+                dock(answer);
+            });
         });
     }
 

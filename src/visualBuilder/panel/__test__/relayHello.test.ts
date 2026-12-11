@@ -1,5 +1,6 @@
 import Config from "../../../configManager/configManager";
 import { askRelay } from "../relayHello";
+import { adoptRelayTab } from "../relayTab";
 
 const APP_ORIGIN = "https://app.contentstack.com";
 const PANEL_URL = "https://visual-builder.contentstack.com/panel/index.html";
@@ -61,6 +62,24 @@ describe("askRelay", () => {
             },
             APP_ORIGIN
         );
+    });
+
+    test("says hello to the Visual Editor tab this site opened, when nothing opened this site", async () => {
+        const frame = document.createElement("iframe");
+        document.body.appendChild(frame);
+        const editor = frame.contentWindow as Window;
+        vi.spyOn(editor, "postMessage");
+        adoptRelayTab(editor);
+
+        const answer = askRelay();
+        reply(editor, READY);
+
+        expect(editor.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "hello" }),
+            APP_ORIGIN
+        );
+        await expect(answer).resolves.toBe(PANEL_URL);
+        adoptRelayTab(null);
     });
 
     test("resolves the panel URL from the opener's ready reply", async () => {

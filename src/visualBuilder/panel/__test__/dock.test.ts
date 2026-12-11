@@ -1,4 +1,5 @@
 import type { MockInstance } from "vitest";
+import { adoptRelayTab } from "../relayTab";
 import { dockPanel, markEditorReload } from "../dock";
 import { dockStyles } from "../dock.style";
 import Config from "../../../configManager/configManager";
@@ -128,6 +129,16 @@ describe("dockPanel", () => {
             fromPanel(TAB);
 
             expect(open).toHaveBeenCalledWith("", TAB);
+        });
+
+        test("brings forward the Visual Editor tab this site opened, which is not its opener", () => {
+            setOpener(null);
+            adoptRelayTab({ closed: false } as Window);
+
+            fromPanel(TAB);
+
+            expect(open).toHaveBeenCalledWith("", TAB);
+            adoptRelayTab(null);
         });
 
         test.each([

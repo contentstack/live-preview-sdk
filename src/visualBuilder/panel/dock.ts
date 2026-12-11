@@ -6,6 +6,7 @@ import { startEditingPositionClass } from "../components/startEditingButton";
 import { visualBuilderStyles } from "../visualBuilder.style";
 import { dockStyles } from "./dock.style";
 import { previewReload } from "./previewReload";
+import { relayTab } from "./relayTab";
 import {
     isEditorReloading,
     rememberFormOpen,
@@ -29,12 +30,8 @@ const DOCKED = "visual-builder__page--docked";
 // The name the Visual Editor tab gives itself for this (see relayModals.ts in Visual Editor).
 const EDITOR_TAB_NAME = /^cs-vb-relay-[\w-]{1,64}$/;
 
-/**
- * Brings the Visual Editor tab that opened this site to the front, where the CMS's own modals open. Only this
- * page may: the panel's frame cannot reach a tab by name. By name, which loads nothing in a tab that has it.
- */
 const showEditorTab = (tabName: unknown) => {
-    const editor = window.opener as Window | null;
+    const editor = relayTab();
     // With that tab gone, the same call would open a new blank one instead.
     if (
         typeof tabName !== "string" ||

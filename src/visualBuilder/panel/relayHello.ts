@@ -1,13 +1,10 @@
 import Config from "../../configManager/configManager";
+import { relayTab } from "./relayTab";
 
 const HELLO_TIMEOUT_MS = 3000;
 
-/**
- * Asks the Visual Editor tab that opened this site whether this stack and branch may dock,
- * and where the panel is served. Resolves null when no such tab answers.
- */
 export function askRelay(): Promise<string | null> {
-    const relay = window.opener as Window | null;
+    const relay = relayTab();
     if (!relay) return Promise.resolve(null);
 
     const { stackDetails, clientUrlParams } = Config.get();
