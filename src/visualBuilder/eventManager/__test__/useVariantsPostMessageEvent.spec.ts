@@ -1,3 +1,4 @@
+import { NO_ACK_REJECTION } from "../../../__test__/notPinnedRejection";
 import {
     vi,
     describe,
@@ -786,14 +787,14 @@ describe("useVariantFieldsPostMessageEvent SSR handling", () => {
 
         // The shape the library's no-ack timeout rejects with: no code.
         const rejection = Promise.reject(
-            "contentstack-adv-post-message: The ACK was not received"
+            NO_ACK_REJECTION
         );
         const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});
         (mockVisualBuilderPostMessage.send as any).mockReturnValue(rejection);
 
         handler!({ data: { variant: "variant-123" } });
         await expect(rejection).rejects.toBe(
-            "contentstack-adv-post-message: The ACK was not received"
+            NO_ACK_REJECTION
         );
 
         expect(warn).toHaveBeenCalledOnce();
@@ -801,7 +802,7 @@ describe("useVariantFieldsPostMessageEvent SSR handling", () => {
             VisualBuilderPostMessageEvents.REQUEST_DISCUSSION_HIGHLIGHTS
         );
         expect(warn.mock.calls[0][1]).toBe(
-            "contentstack-adv-post-message: The ACK was not received"
+            NO_ACK_REJECTION
         );
     });
 });

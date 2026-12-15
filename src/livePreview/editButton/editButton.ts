@@ -13,6 +13,7 @@ import livePreviewPostMessage from "../eventManager/livePreviewEventManager";
 import { EDIT_BUTTON_TOOLTIP_ID } from "./editButton.constant";
 import { isOpeningInTimeline } from "../../utils";
 import { getCurrentPageUrl } from "../../utils/getCurrentPageUrl";
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 
 function calculateEditButtonPosition(
     currentHoveredElement: HTMLElement,
@@ -472,7 +473,7 @@ export class LivePreviewEditButton {
                         variant,
                         locale,
                     })
-                    .catch(() => {});
+                    .catch(ignoreHostNotReadyRejection);
             } else {
                 try {
                     // Redirect to Contentstack edit page

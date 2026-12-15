@@ -1,8 +1,11 @@
 import {
+    NO_ACK_REJECTION,
+    NOT_PINNED_REJECTION,
     expectNoUnhandledRejection,
     rejectSendWithNotPinned,
 } from "../../__test__/notPinnedRejection";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PublicLogger } from "../../logger/logger";
 import livePreviewPostMessage from "../eventManager/livePreviewEventManager";
 import { LIVE_PREVIEW_POST_MESSAGE_EVENTS } from "../eventManager/livePreviewEventManager.constant";
 import { handlePageTraversal } from "../onPageTraversal";
@@ -52,5 +55,43 @@ describe("handlePageTraversal", () => {
         }
 
         expect(rejected).toContain(LIVE_PREVIEW_POST_MESSAGE_EVENTS.URL_CHANGE);
+    });
+
+    it.each([
+        ["not pinned", NOT_PINNED_REJECTION],
+        ["no ACK", NO_ACK_REJECTION],
+    ])(
+        "does not log a %s rejection of the url-change send",
+        async (_name, rejection) => {
+            const warn = vi
+                .spyOn(PublicLogger, "warn")
+                .mockImplementation(() => {});
+            vi.mocked(livePreviewPostMessage!.send).mockRejectedValue(
+                rejection
+            );
+            handlePageTraversal();
+
+            pageHideOnLink();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(warn).not.toHaveBeenCalled();
+        }
+    );
+
+    it("logs any other rejection of the url-change send", async () => {
+        const warn = vi
+            .spyOn(PublicLogger, "warn")
+            .mockImplementation(() => {});
+        const failure = new Error("closed");
+        vi.mocked(livePreviewPostMessage!.send).mockRejectedValue(failure);
+        handlePageTraversal();
+
+        pageHideOnLink();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(warn).toHaveBeenCalledWith(
+            "Failed to send post message",
+            failure
+        );
     });
 });

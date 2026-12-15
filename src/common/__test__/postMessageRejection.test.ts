@@ -1,4 +1,12 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { EventManager } from "@contentstack/advanced-post-message";
 import { describe, expect, it, vi } from "vitest";
+import {
+    NO_ACK_REJECTION,
+    NOT_PINNED_REJECTION,
+} from "../../__test__/notPinnedRejection";
 import { PublicLogger } from "../../logger/logger";
 import {
     ignoreHostNotReadyRejection,
@@ -7,12 +15,25 @@ import {
 } from "../postMessageRejection";
 
 describe("postMessageRejection", () => {
+    it("recognises the rejection of a client send before the pin", async () => {
+        const manager = new EventManager("rejection-channel", {
+            target: window,
+            suppressErrors: true,
+            pin: { mode: "client", on: "init" },
+        });
+
+        const rejection = await manager.send("later", {}).then(
+            () => undefined,
+            (error) => error
+        );
+
+        expect(isNotPinnedRejection(rejection)).toBe(true);
+        expect(isNoAckRejection(rejection)).toBe(false);
+        manager.destroy();
+    });
+
     it("matches the no-ACK rejection string", () => {
-        expect(
-            isNoAckRejection(
-                "contentstack-adv-post-message: The ACK was not received"
-            )
-        ).toBe(true);
+        expect(isNoAckRejection(NO_ACK_REJECTION)).toBe(true);
         expect(isNoAckRejection(new Error("The ACK was not received"))).toBe(
             false
         );
@@ -20,21 +41,14 @@ describe("postMessageRejection", () => {
     });
 
     it("matches the NOT_PINNED rejection string", () => {
-        expect(
-            isNotPinnedRejection(
-                "contentstack-adv-post-message: The target window is not pinned yet"
-            )
-        ).toBe(true);
+        expect(isNotPinnedRejection(NOT_PINNED_REJECTION)).toBe(true);
         expect(isNotPinnedRejection("something else")).toBe(false);
         expect(isNotPinnedRejection(undefined)).toBe(false);
     });
 
     it.each([
-        ["no ACK", "contentstack-adv-post-message: The ACK was not received"],
-        [
-            "NOT_PINNED",
-            "contentstack-adv-post-message: The target window is not pinned yet",
-        ],
+        ["no ACK", NO_ACK_REJECTION],
+        ["NOT_PINNED", NOT_PINNED_REJECTION],
     ])("ignores a %s rejection without logging", (_name, rejection) => {
         const warn = vi
             .spyOn(PublicLogger, "warn")

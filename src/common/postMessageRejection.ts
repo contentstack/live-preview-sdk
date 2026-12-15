@@ -1,9 +1,15 @@
+import {
+    ERROR_MESSAGES,
+    getErrorMessage,
+} from "@contentstack/advanced-post-message";
 import { PublicLogger } from "../logger/logger";
 
-const NO_ACK_REJECTION =
-    "contentstack-adv-post-message: The ACK was not received";
-const NOT_PINNED_REJECTION =
-    "contentstack-adv-post-message: The target window is not pinned yet";
+const NO_ACK_REJECTION = getErrorMessage(
+    ERROR_MESSAGES.sendEvent.noAckReceived
+);
+const NOT_PINNED_REJECTION = getErrorMessage(
+    ERROR_MESSAGES.sendEvent.notPinned
+);
 
 export function isNoAckRejection(error: unknown): boolean {
     return error === NO_ACK_REJECTION;

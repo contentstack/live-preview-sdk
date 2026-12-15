@@ -2,6 +2,10 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+    NO_ACK_REJECTION,
+    NOT_PINNED_REJECTION,
+} from "../../../__test__/notPinnedRejection";
 import Config from "../../../configManager/configManager";
 import { PublicLogger } from "../../../logger/logger";
 import { ILivePreviewWindowType } from "../../../types/types";
@@ -9,9 +13,8 @@ import livePreviewPostMessage from "../livePreviewEventManager";
 import { LIVE_PREVIEW_POST_MESSAGE_EVENTS } from "../livePreviewEventManager.constant";
 import { sendInitializeLivePreviewPostMessageEvent } from "../postMessageEvent.hooks";
 
-const NO_ACK = "contentstack-adv-post-message: The ACK was not received";
-const NOT_PINNED =
-    "contentstack-adv-post-message: The target window is not pinned yet";
+const NO_ACK = NO_ACK_REJECTION;
+const NOT_PINNED = NOT_PINNED_REJECTION;
 
 vi.mock("../livePreviewEventManager", () => ({
     default: { on: vi.fn(), send: vi.fn() },

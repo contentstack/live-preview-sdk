@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_ACK_REJECTION } from "../../__test__/notPinnedRejection";
 import { sendInitWithRetry } from "../sendInitWithRetry";
 
-const NO_ACK = "contentstack-adv-post-message: The ACK was not received";
+const NO_ACK = NO_ACK_REJECTION;
 
 describe("sendInitWithRetry", () => {
     beforeEach(() => {

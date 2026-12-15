@@ -1,3 +1,4 @@
+import { NOT_PINNED_REJECTION, NO_ACK_REJECTION } from "../../__test__/notPinnedRejection";
 import crypto from "crypto";
 
 import packageJson from "../../../package.json";
@@ -689,10 +690,10 @@ describe("setPageContext", () => {
     });
 
     test.each([
-        ["no ACK", "contentstack-adv-post-message: The ACK was not received"],
+        ["no ACK", NO_ACK_REJECTION],
         [
             "NOT_PINNED",
-            "contentstack-adv-post-message: The target window is not pinned yet",
+            NOT_PINNED_REJECTION,
         ],
     ])("should not log an error when the post message send rejects with %s", async (_name, rejection) => {
         vi.spyOn(inIframeModule, "inIframe").mockReturnValue(true);

@@ -1,3 +1,4 @@
+import { NOT_PINNED_REJECTION, NO_ACK_REJECTION } from "../../../__test__/notPinnedRejection";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { ignoreMissingListener } from "../postMessageErrors";
 import { VisualBuilderPostMessageEvents } from "../types/postMessage.types";
@@ -28,7 +29,7 @@ describe("ignoreMissingListener", () => {
         const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});
 
         ignoreMissingListener(EVENT)(
-            "contentstack-adv-post-message: The target window is not pinned yet"
+            NOT_PINNED_REJECTION
         );
 
         expect(warn).not.toHaveBeenCalled();
@@ -40,7 +41,7 @@ describe("ignoreMissingListener", () => {
         ["an Error, as the closed-window path rejects", new Error("closed")],
         [
             "a bare string, as the no-ack timeout rejects",
-            "contentstack-adv-post-message: The ACK was not received",
+            NO_ACK_REJECTION,
         ],
     ])("warns on %s so a real failure stays visible", (_shape, error) => {
         const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});

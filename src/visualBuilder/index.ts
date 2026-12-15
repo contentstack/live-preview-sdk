@@ -469,7 +469,7 @@ export class VisualBuilder {
                     useVariantFieldsPostMessageEvent({ isSSR: config.ssr ?? false });
                 }
             })
-            .catch(() => {});
+            .catch(ignoreHostNotReadyRejection);
     }
 
     private sendPageContext(): void {

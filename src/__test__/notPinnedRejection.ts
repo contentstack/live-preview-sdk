@@ -1,7 +1,15 @@
+import {
+    ERROR_MESSAGES,
+    getErrorMessage,
+} from "@contentstack/advanced-post-message";
 import { expect } from "vitest";
 
-export const NOT_PINNED_REJECTION =
-    "contentstack-adv-post-message: The target window is not pinned yet";
+export const NOT_PINNED_REJECTION = getErrorMessage(
+    ERROR_MESSAGES.sendEvent.notPinned
+);
+export const NO_ACK_REJECTION = getErrorMessage(
+    ERROR_MESSAGES.sendEvent.noAckReceived
+);
 
 export async function expectNoUnhandledRejection(
     run: () => void | Promise<void>

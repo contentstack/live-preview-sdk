@@ -1,3 +1,4 @@
+import { NO_ACK_REJECTION } from "../../../__test__/notPinnedRejection";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 
 // Identity debounce so the observer's request fires within the test.
@@ -90,7 +91,9 @@ describe("requestDiscussionHighlights via the CSLP mutation observer", () => {
             message: 'No request listener found for event "x"',
         });
         const catchSpy = vi.spyOn(rejection, "catch");
-        const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});
+        const warn = vi
+            .spyOn(PublicLogger, "warn")
+            .mockImplementation(() => {});
         send.mockReturnValue(rejection);
 
         fireMutation();
@@ -107,23 +110,19 @@ describe("requestDiscussionHighlights via the CSLP mutation observer", () => {
     // pass every assertion above but fail this one.
     it("warns through the helper when the send fails for another reason", async () => {
         // The shape the library's no-ack timeout rejects with: no code.
-        const rejection = Promise.reject(
-            "contentstack-adv-post-message: The ACK was not received"
-        );
-        const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});
+        const rejection = Promise.reject(NO_ACK_REJECTION);
+        const warn = vi
+            .spyOn(PublicLogger, "warn")
+            .mockImplementation(() => {});
         send.mockReturnValue(rejection);
 
         fireMutation();
-        await expect(rejection).rejects.toBe(
-            "contentstack-adv-post-message: The ACK was not received"
-        );
+        await expect(rejection).rejects.toBe(NO_ACK_REJECTION);
 
         expect(warn).toHaveBeenCalledOnce();
         expect(warn.mock.calls[0][0]).toContain(
             VisualBuilderPostMessageEvents.REQUEST_DISCUSSION_HIGHLIGHTS
         );
-        expect(warn.mock.calls[0][1]).toBe(
-            "contentstack-adv-post-message: The ACK was not received"
-        );
+        expect(warn.mock.calls[0][1]).toBe(NO_ACK_REJECTION);
     });
 });

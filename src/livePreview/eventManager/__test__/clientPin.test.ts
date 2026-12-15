@@ -3,9 +3,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NOT_PINNED_REJECTION } from "../../../__test__/notPinnedRejection";
+
 const APP_ORIGIN = "https://app.example.com";
-const NOT_PINNED =
-    "contentstack-adv-post-message: The target window is not pinned yet";
+const NOT_PINNED = NOT_PINNED_REJECTION;
 
 type Managers = {
     livePreview: any;

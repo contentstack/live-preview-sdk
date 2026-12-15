@@ -4,10 +4,10 @@ import Config from "../../configManager/configManager";
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 import { inIframe } from "../../common/inIframe";
 import { PublicLogger } from "../../logger/logger";
-import { NOT_PINNED_REJECTION } from "../../__test__/notPinnedRejection";
-
-const NO_ACK_REJECTION =
-    "contentstack-adv-post-message: The ACK was not received";
+import {
+    NO_ACK_REJECTION,
+    NOT_PINNED_REJECTION,
+} from "../../__test__/notPinnedRejection";
 
 vi.mock("../../common/inIframe", async () => {
     const actual = await vi.importActual<
@@ -161,5 +161,46 @@ describe("Visual Builder init channel", () => {
                 expect(error).not.toHaveBeenCalled();
             }
         );
+
+        test("does not log when init is never acknowledged", async () => {
+            vi.useFakeTimers();
+            try {
+                const warn = vi
+                    .spyOn(PublicLogger, "warn")
+                    .mockImplementation(() => {});
+                vi.spyOn(visualBuilderPostMessage!, "send").mockRejectedValue(
+                    NO_ACK_REJECTION
+                );
+
+                new VisualBuilder();
+                await vi.advanceTimersByTimeAsync(10000);
+
+                expect(warn).not.toHaveBeenCalled();
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        test("logs an error thrown while setting up after the init reply", async () => {
+            const warn = vi
+                .spyOn(PublicLogger, "warn")
+                .mockImplementation(() => {});
+            const failure = new Error("setup failed");
+            vi.spyOn(visualBuilderPostMessage!, "send").mockResolvedValue(
+                {} as any
+            );
+            vi.spyOn(visualBuilderPostMessage!, "on").mockImplementation(() => {
+                throw failure;
+            });
+
+            new VisualBuilder();
+
+            await waitFor(() => {
+                expect(warn).toHaveBeenCalledWith(
+                    "Failed to send post message",
+                    failure
+                );
+            });
+        });
     });
 });

@@ -1,3 +1,4 @@
+import { NOT_PINNED_REJECTION } from "../../../__test__/notPinnedRejection";
 import { getFieldSchemaMap } from "../../../__test__/data/fieldSchemaMap";
 import { FieldSchemaMap } from "../fieldSchemaMap";
 import visualBuilderPostMessage from "../visualBuilderPostMessage";
@@ -39,7 +40,7 @@ describe("field Schema map", () => {
     test("sends the schema request again after a NOT_PINNED rejection", async () => {
         const send = vi.mocked(visualBuilderPostMessage!.send);
         send.mockRejectedValueOnce(
-            "contentstack-adv-post-message: The target window is not pinned yet"
+            NOT_PINNED_REJECTION
         );
 
         await expect(

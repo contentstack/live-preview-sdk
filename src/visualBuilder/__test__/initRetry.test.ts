@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Config from "../../configManager/configManager";
 import { VisualBuilder } from "..";
 import {
+    NO_ACK_REJECTION,
     expectNoUnhandledRejection,
     rejectSendWithNotPinned,
 } from "../../__test__/notPinnedRejection";
@@ -20,7 +21,7 @@ vi.mock("../utils/visualBuilderPostMessage", () => ({
     },
 }));
 
-const NO_ACK = "contentstack-adv-post-message: The ACK was not received";
+const NO_ACK = NO_ACK_REJECTION;
 
 function initCalls() {
     return vi

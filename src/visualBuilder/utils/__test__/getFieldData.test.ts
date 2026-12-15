@@ -1,3 +1,4 @@
+import { NOT_PINNED_REJECTION } from "../../../__test__/notPinnedRejection";
 import { CslpData } from "../../../cslp/types/cslp.types";
 import { getFieldData } from "../getFieldData";
 import visualBuilderPostMessage from "../visualBuilderPostMessage";
@@ -87,7 +88,7 @@ describe("getFieldData", () => {
 
     test("should return an empty string when the send rejects with NOT_PINNED", async () => {
         vi.mocked(visualBuilderPostMessage!.send).mockRejectedValueOnce(
-            "contentstack-adv-post-message: The target window is not pinned yet"
+            NOT_PINNED_REJECTION
         );
 
         await expect(getFieldData(mockFieldMetadata)).resolves.toBe("");
