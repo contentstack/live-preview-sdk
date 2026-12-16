@@ -33,7 +33,7 @@ const tooltipBaseStyle = `
     }
 `;
 
-export function visualBuilderStyles() {
+function createVisualBuilderStyles() {
     return {
         "visual-builder__container": css`
             --outline-transition: all 0.15s ease-in;
@@ -978,6 +978,16 @@ export function visualBuilderStyles() {
             font-weight: 400;
         `,
     };
+}
+
+let cachedVisualBuilderStyles: ReturnType<typeof createVisualBuilderStyles> | null =
+    null;
+
+export function visualBuilderStyles() {
+    if (!cachedVisualBuilderStyles) {
+        cachedVisualBuilderStyles = createVisualBuilderStyles();
+    }
+    return cachedVisualBuilderStyles;
 }
 
 export const VisualBuilderGlobalStyles = `

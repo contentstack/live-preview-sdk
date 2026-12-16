@@ -288,32 +288,9 @@ export function updateFocussedStateOnMutation(
             selectedElement;
     }
 
-    const selectedElementDimension = selectedElement.getBoundingClientRect();
-
-    /**
-     * Update the focus outline if it exists.
-     */
     const focusOutline = focusOverlayWrapper.querySelector<HTMLDivElement>(
         ".visual-builder__overlay--outline"
     );
-
-    if (focusOutline) {
-        const focusOutlineDimension = focusOutline.getBoundingClientRect();
-        if (!isSameRect(selectedElementDimension, focusOutlineDimension)) {
-            focusOutline.style.top = `${selectedElementDimension.top + window.scrollY}px`;
-            focusOutline.style.left = `${selectedElementDimension.left}px`;
-            focusOutline.style.width = `${selectedElementDimension.width}px`;
-            focusOutline.style.height = `${selectedElementDimension.height}px`;
-        }
-    }
-
-    //TODO: This logic for overlay position is already present in generateOverlay as `addFocusOverlay`.
-    // We should refactor this to use the same logic. Refer "VB-593" branch for more details.
-
-    /**
-     * Update the focus overlays if they exists.
-     */
-
     const focusedOverlayTop = focusOverlayWrapper.querySelector<HTMLDivElement>(
         ".visual-builder__overlay--top"
     );
@@ -330,41 +307,55 @@ export function updateFocussedStateOnMutation(
             ".visual-builder__overlay--right"
         );
 
-    const distanceFromTop = selectedElementDimension.top + window.scrollY;
+    const scrollY = window.scrollY;
+    const scrollX = window.scrollX;
+    const innerWidth = window.innerWidth;
+    const bodyScrollHeight = window.document.body.scrollHeight;
+    const docClientWidth = document.documentElement.clientWidth;
 
-    if (focusedOverlayTop) {
-        const dimension = focusedOverlayTop.getBoundingClientRect();
-        if (dimension.height !== distanceFromTop) {
+    const selectedElementDimension = selectedElement.getBoundingClientRect();
+    const focusOutlineDimension = focusOutline?.getBoundingClientRect();
+    const topDimension = focusedOverlayTop?.getBoundingClientRect();
+    const bottomDimension = focusedOverlayBottom?.getBoundingClientRect();
+    const leftDimension = focusedOverlayLeft?.getBoundingClientRect();
+    const rightDimension = focusedOverlayRight?.getBoundingClientRect();
+
+    if (focusOutline && focusOutlineDimension) {
+        if (!isSameRect(selectedElementDimension, focusOutlineDimension)) {
+            focusOutline.style.top = `${selectedElementDimension.top + scrollY}px`;
+            focusOutline.style.left = `${selectedElementDimension.left}px`;
+            focusOutline.style.width = `${selectedElementDimension.width}px`;
+            focusOutline.style.height = `${selectedElementDimension.height}px`;
+        }
+    }
+
+    const distanceFromTop = selectedElementDimension.top + scrollY;
+
+    if (focusedOverlayTop && topDimension) {
+        if (topDimension.height !== distanceFromTop) {
             focusedOverlayTop.style.height = `calc(${distanceFromTop}px)`;
         }
     }
 
-    if (focusedOverlayBottom) {
-        const dimension = focusedOverlayBottom.getBoundingClientRect();
+    if (focusedOverlayBottom && bottomDimension) {
+        const expectedBottomHeight =
+            bodyScrollHeight - selectedElementDimension.bottom - scrollY;
         if (
-            dimension.top !== selectedElementDimension.bottom ||
-            dimension.height !==
-                window.document.body.scrollHeight -
-                    selectedElementDimension.bottom -
-                    window.scrollY
+            bottomDimension.top !== selectedElementDimension.bottom ||
+            bottomDimension.height !== expectedBottomHeight
         ) {
             focusedOverlayBottom.style.top = `${
-                selectedElementDimension.bottom + window.scrollY
+                selectedElementDimension.bottom + scrollY
             }px`;
-            focusedOverlayBottom.style.height = `${
-                window.document.body.scrollHeight -
-                selectedElementDimension.bottom -
-                window.scrollY
-            }px`;
+            focusedOverlayBottom.style.height = `${expectedBottomHeight}px`;
         }
     }
 
-    if (focusedOverlayLeft) {
-        const dimension = focusedOverlayLeft.getBoundingClientRect();
+    if (focusedOverlayLeft && leftDimension) {
         if (
-            dimension.top + window.scrollY !== distanceFromTop ||
-            dimension.height !== selectedElementDimension.height ||
-            dimension.width !== selectedElementDimension.left
+            leftDimension.top + scrollY !== distanceFromTop ||
+            leftDimension.height !== selectedElementDimension.height ||
+            leftDimension.width !== selectedElementDimension.left
         ) {
             focusedOverlayLeft.style.top = `${distanceFromTop}px`;
             focusedOverlayLeft.style.height = `${selectedElementDimension.height}px`;
@@ -372,44 +363,33 @@ export function updateFocussedStateOnMutation(
         }
     }
 
-    if (focusedOverlayRight) {
-        const dimension = focusedOverlayRight.getBoundingClientRect();
+    if (focusedOverlayRight && rightDimension) {
+        const expectedRightWidth =
+            docClientWidth - selectedElementDimension.right;
         if (
-            dimension.left !== selectedElementDimension.right ||
-            dimension.top + window.scrollY !== distanceFromTop ||
-            dimension.height !== selectedElementDimension.height ||
-            dimension.width !==
-                document.documentElement.clientWidth -
-                    selectedElementDimension.right
+            rightDimension.left !== selectedElementDimension.right ||
+            rightDimension.top + scrollY !== distanceFromTop ||
+            rightDimension.height !== selectedElementDimension.height ||
+            rightDimension.width !== expectedRightWidth
         ) {
             focusedOverlayRight.style.left = `${selectedElementDimension.right}px`;
             focusedOverlayRight.style.top = `${distanceFromTop}px`;
             focusedOverlayRight.style.height = `${selectedElementDimension.height}px`;
-            focusedOverlayRight.style.width = `${
-                document.documentElement.clientWidth -
-                selectedElementDimension.right
-            }px`;
+            focusedOverlayRight.style.width = `${expectedRightWidth}px`;
         }
     }
 
-    /**
-     * Update the focus toolbar if it exists.
-     */
-
-    //TODO: This logic for toolbar position is already present in same file as `positionToolbar`.
-    // We should refactor this to use the same logic. Refer "VB-593" branch for more details.
     if (focusedToolbar) {
         const targetElementRightEdgeOffset =
-            window.scrollX + window.innerWidth - selectedElementDimension.left;
-        const distanceFromTop =
-            selectedElementDimension.top + window.scrollY - TOOLBAR_EDGE_BUFFER;
-        // Position the toolbar at the top unless there's insufficient space or scrolling up is not possible (topmost element targetted).
+            scrollX + innerWidth - selectedElementDimension.left;
+        const toolbarDistanceFromTop =
+            selectedElementDimension.top + scrollY - TOOLBAR_EDGE_BUFFER;
         const adjustedDistanceFromTop =
-            selectedElementDimension.top + window.scrollY < TOP_EDGE_BUFFER
-                ? distanceFromTop +
+            selectedElementDimension.top + scrollY < TOP_EDGE_BUFFER
+                ? toolbarDistanceFromTop +
                   selectedElementDimension.height +
                   TOP_EDGE_BUFFER
-                : distanceFromTop;
+                : toolbarDistanceFromTop;
 
         const distanceFromLeft =
             selectedElementDimension.left - LIVE_PREVIEW_OUTLINE_WIDTH_IN_PX;
@@ -427,7 +407,6 @@ export function updateFocussedStateOnMutation(
                         LIVE_PREVIEW_OUTLINE_WIDTH_IN_PX
                     }px`)
         ) {
-            // Overflow / Cutoff on right edge
             focusedToolbar.style.justifyContent = "flex-end";
             focusedToolbar.style.left = `${
                 selectedElementDimension.right +
@@ -437,7 +416,7 @@ export function updateFocussedStateOnMutation(
             focusedToolbar.style.justifyContent !== "flex-start" ||
             focusedToolbar.style.left !== `${adjustedDistanceFromLeft}px`
         ) {
-            focusedToolbar.style.justifyContent = "flex-start"; // default
+            focusedToolbar.style.justifyContent = "flex-start";
             focusedToolbar.style.left = `${adjustedDistanceFromLeft}px`;
         }
 
@@ -446,32 +425,26 @@ export function updateFocussedStateOnMutation(
         }
     }
 
-    /**
-     * Update the pseudo-editable if it exists.
-     */
-
     if (visualBuilderContainer) {
         const psuedoEditableElement = visualBuilderContainer.querySelector(
             ".visual-builder__pseudo-editable-element"
-        ) as HTMLElement;
-        const editableElement = selectedElement as HTMLElement;
-        const styles = getPsuedoEditableElementStyles(editableElement);
-        const styleString = Object.entries(styles).reduce(
-            (acc, [key, value]) => {
-                return `${acc}${key}:${value};`;
-            },
-            ""
-        );
-        if (
-            psuedoEditableElement &&
-            (psuedoEditableElement.style.cssText !== styleString ||
-                psuedoEditableElement.style.visibility !== "visible")
-        ) {
-            psuedoEditableElement.style.cssText = styleString;
-            // since we are copying styles from the editableEl
-            // it will now have a visibility of hidden, which we added
-            // when creating the pseudo editable element, so make the psuedo visible
-            psuedoEditableElement.style.visibility = "visible";
+        ) as HTMLElement | null;
+        if (psuedoEditableElement) {
+            const editableElement = selectedElement as HTMLElement;
+            const styles = getPsuedoEditableElementStyles(editableElement);
+            const styleString = Object.entries(styles).reduce(
+                (acc, [key, value]) => {
+                    return `${acc}${key}:${value};`;
+                },
+                ""
+            );
+            if (
+                psuedoEditableElement.style.cssText !== styleString ||
+                psuedoEditableElement.style.visibility !== "visible"
+            ) {
+                psuedoEditableElement.style.cssText = styleString;
+                psuedoEditableElement.style.visibility = "visible";
+            }
         }
     }
 }

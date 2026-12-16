@@ -11,6 +11,20 @@ import { FieldDataType, VisualBuilderEditContext } from "./types/index.types";
 import { updateFocussedState } from "./updateFocussedState";
 import { pasteAsPlainText } from "./pasteAsPlainText";
 
+const inlineInputHandlers = new WeakMap<
+    Element,
+    ReturnType<typeof throttle>
+>();
+
+export function cleanupInlineInputHandler(element: Element): void {
+    const handler = inlineInputHandlers.get(element);
+    if (handler) {
+        element.removeEventListener("input", handler);
+        handler.cancel();
+        inlineInputHandlers.delete(element);
+    }
+}
+
 export function enableInlineEditing({
     expectedFieldData,
     editableElement,
@@ -72,7 +86,7 @@ export function enableInlineEditing({
         // we will unobserve this in hideOverlay
         elements.resizeObserver.observe(pseudoEditableField);
     } else if (elementComputedDisplay === "inline") {
-        // if the editable field is inline
+        cleanupInlineInputHandler(actualEditableField);
         const onInlineElementInput = throttle(() => {
             const overlayWrapper = visualBuilderContainer.querySelector(
                 ".visual-builder__overlay__wrapper"
@@ -88,6 +102,7 @@ export function enableInlineEditing({
                 resizeObserver,
             });
         }, 200);
+        inlineInputHandlers.set(actualEditableField, onInlineElementInput);
         actualEditableField.addEventListener("input", onInlineElementInput);
     }
 

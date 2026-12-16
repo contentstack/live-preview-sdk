@@ -2,6 +2,31 @@ import { getEntryPermissionsCached } from "./getEntryPermissionsCached";
 import { getResolvedVariantPermissions } from "./getResolvedVariantPermissions";
 import { getWorkflowStageDetails } from "./getWorkflowStageDetails";
 import { requestEntryLockInfoOnce } from "./fieldLockIndicator";
+import { createCachedFetch } from "./createCachedFetch";
+
+const PERMISSIONS_CACHE_TTL_MS = 5000;
+
+const getWorkflowStageDetailsCached = createCachedFetch(
+    getWorkflowStageDetails,
+    ({ entryUid, contentTypeUid, locale, variantUid }) =>
+        `${entryUid}.${contentTypeUid}.${locale}.${variantUid ?? ""}`,
+    { ttlMs: PERMISSIONS_CACHE_TTL_MS }
+);
+
+const getResolvedVariantPermissionsCached = createCachedFetch(
+    getResolvedVariantPermissions,
+    ({ entry_uid, content_type_uid, locale, variant, fieldPathWithIndex }) =>
+        `${entry_uid}.${content_type_uid}.${locale}.${variant ?? ""}.${fieldPathWithIndex}`,
+    {
+        ttlMs: PERMISSIONS_CACHE_TTL_MS,
+        shouldCache: (result) => !result?.error,
+    }
+);
+
+export function clearEntryPermissionsAndStageCache(): void {
+    getWorkflowStageDetailsCached.clearCache();
+    getResolvedVariantPermissionsCached.clearCache();
+}
 
 export async function fetchEntryPermissionsAndStageDetails({
     entryUid,
@@ -16,9 +41,6 @@ export async function fetchEntryPermissionsAndStageDetails({
     fieldPathWithIndex: string;
     variantUid?: string | undefined;
 }) {
-    // Fire-and-forget: pull this entry's lock snapshot once and paint indicators.
-    // De-duped per entry (the parent pushes deltas afterwards), so hovering does
-    // not spam requests, and it must not block the permission/stage fetch below.
     void requestEntryLockInfoOnce({
         entryUid,
         contentTypeUid,
@@ -31,14 +53,15 @@ export async function fetchEntryPermissionsAndStageDetails({
         contentTypeUid,
         locale,
     });
-    const resolvedVariantPermissionsPromise = getResolvedVariantPermissions({
-        entry_uid: entryUid,
-        content_type_uid: contentTypeUid,
-        locale,
-        variant: variantUid,
-        fieldPathWithIndex,
-    });
-    const entryWorkflowStageDetailsPromise = getWorkflowStageDetails({
+    const resolvedVariantPermissionsPromise =
+        getResolvedVariantPermissionsCached({
+            entry_uid: entryUid,
+            content_type_uid: contentTypeUid,
+            locale,
+            variant: variantUid,
+            fieldPathWithIndex,
+        });
+    const entryWorkflowStageDetailsPromise = getWorkflowStageDetailsCached({
         entryUid,
         contentTypeUid,
         locale,

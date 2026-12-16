@@ -4,6 +4,8 @@ import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 import { ignoreMissingListener } from "../utils/postMessageErrors";
 import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types";
 import { FieldSchemaMap } from "../utils/fieldSchemaMap";
+import { clearEntryPermissionsAndStageCache } from "../utils/fetchEntryPermissionsAndStageDetails";
+import { clearFieldLabelCaches } from "../components/fieldLabelWrapper";
 import { updateVariantClasses } from "./useRecalculateVariantDataCSLPValues";
 import { debounce } from "lodash-es";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp/cslpdata";
@@ -164,6 +166,8 @@ export function useVariantFieldsPostMessageEvent({ isSSR }: { isSSR: boolean }):
             // This key can change when variant is changed,
             // so clear the field schema cache
             FieldSchemaMap.clear();
+            clearEntryPermissionsAndStageCache();
+            clearFieldLabelCaches();
             if (isSSR) {
                 if (selectedVariant) {
                     addVariantFieldClass(selectedVariant);
