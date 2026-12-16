@@ -10,13 +10,24 @@ const AVATAR_SIZE = 24;
  * (rendered by VisualBuilder), so it follows the hover the same way the hover
  * outline does. Only used on hover of a peer-locked field.
  */
+let cachedAvatar: HTMLDivElement | null = null;
+let isAvatarVisible = false;
+
+function getLockAvatarElement(): HTMLDivElement | null {
+    if (cachedAvatar && cachedAvatar.isConnected) {
+        return cachedAvatar;
+    }
+    cachedAvatar = document.querySelector<HTMLDivElement>(
+        ".visual-builder__lock-avatar"
+    );
+    return cachedAvatar;
+}
+
 export function showLockAvatar(
     targetElement: Element,
     lock: EntryFieldLock
 ): void {
-    const avatar = document.querySelector<HTMLDivElement>(
-        ".visual-builder__lock-avatar"
-    );
+    const avatar = getLockAvatarElement();
     if (!avatar) {
         return;
     }
@@ -29,22 +40,25 @@ export function showLockAvatar(
         "title",
         name ? `Locked by ${name}` : "Locked by another user"
     );
-    // Centre the badge on the field's top-left corner so it sits outside the border.
     avatar.style.top = `${rect.top + window.scrollY - AVATAR_SIZE / 2}px`;
     avatar.style.left = `${rect.left + window.scrollX - AVATAR_SIZE / 2}px`;
     avatar.classList.remove(
         visualBuilderStyles()["visual-builder__lock-avatar--hidden"]
     );
+    isAvatarVisible = true;
 }
 
 export function hideLockAvatar(): void {
-    const avatar = document.querySelector<HTMLDivElement>(
-        ".visual-builder__lock-avatar"
-    );
+    const avatar = getLockAvatarElement();
     if (!avatar) {
+        isAvatarVisible = false;
         return;
     }
-    avatar.classList.add(
-        visualBuilderStyles()["visual-builder__lock-avatar--hidden"]
-    );
+    const hiddenClass =
+        visualBuilderStyles()["visual-builder__lock-avatar--hidden"];
+    if (!isAvatarVisible && avatar.classList.contains(hiddenClass)) {
+        return;
+    }
+    avatar.classList.add(hiddenClass);
+    isAvatarVisible = false;
 }

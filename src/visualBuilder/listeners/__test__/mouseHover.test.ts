@@ -254,21 +254,17 @@ describe("mouseHover — generateCursor same-element guard", () => {
         expect(delta).toBe(2);
     });
 
-    // On the same element, the guard skips generateCursor — only addOutline fires.
-    // Delta drops from 2 to 1, proving the guard is active.
-    it("skips generateCursor (reduces call delta to 1) when hovering the same element again", async () => {
+    it("skips generateCursor and addOutline when hovering the same element again", async () => {
         mockedGetCsDataOfElement.mockReturnValue(makeEventDetails(editableElement) as any);
 
-        // First hover over new element — delta = 2 (generateCursor + addOutline)
         await handleMouseHover(makeParams(editableElement, customCursor));
 
         const afterFirst = mockedFetchEntryPermissions.mock.calls.length;
 
-        // Second hover over the SAME element — generateCursor is guarded, only addOutline fires
         await handleMouseHover(makeParams(editableElement, customCursor));
 
         const secondDelta = mockedFetchEntryPermissions.mock.calls.length - afterFirst;
-        expect(secondDelta).toBe(1);
+        expect(secondDelta).toBe(0);
     });
 
     // Moving to a different element resets the guard — both generateCursor and addOutline fire again.

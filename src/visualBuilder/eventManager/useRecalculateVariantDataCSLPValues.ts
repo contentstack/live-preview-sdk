@@ -45,17 +45,30 @@ export function useRecalculateVariantDataCSLPValues(): void {
         }
     );
 }
-export function updateVariantClasses(): void {
-    const highlightVariantFields = VisualBuilder.VisualBuilderGlobalState.value.highlightVariantFields;
-    const variant = VisualBuilder.VisualBuilderGlobalState.value.variant;
-    const observers: MutationObserver[] = [];
+let activeVariantObserver: MutationObserver | null = null;
+let activeVariantObserverTimeout: ReturnType<typeof setTimeout> | null = null;
 
-    // Helper function to update element classes
-    const updateElementClasses = (
-        element: HTMLElement,
-        dataCslp: string,
-        observer?: MutationObserver
-    ) => {
+function disconnectActiveVariantObserver(): void {
+    if (activeVariantObserver) {
+        activeVariantObserver.disconnect();
+        activeVariantObserver = null;
+    }
+    if (activeVariantObserverTimeout !== null) {
+        clearTimeout(activeVariantObserverTimeout);
+        activeVariantObserverTimeout = null;
+    }
+}
+
+export function updateVariantClasses(): void {
+    disconnectActiveVariantObserver();
+
+    const highlightVariantFields =
+        VisualBuilder.VisualBuilderGlobalState.value.highlightVariantFields;
+    const variant = VisualBuilder.VisualBuilderGlobalState.value.variant;
+    const outlineClass =
+        visualBuilderStyles()["visual-builder__variant-field-outline"];
+
+    const updateElementClasses = (element: HTMLElement, dataCslp: string) => {
         if (!isValidCslp(dataCslp)) return;
 
         if (
@@ -67,7 +80,7 @@ export function updateVariantClasses(): void {
             }
             const variantFieldClasses = ["visual-builder__variant-field"];
             if (highlightVariantFields) {
-                variantFieldClasses.push(visualBuilderStyles()["visual-builder__variant-field-outline"]);
+                variantFieldClasses.push(outlineClass);
             }
             element.classList.add(...variantFieldClasses);
         } else if (
@@ -75,7 +88,7 @@ export function updateVariantClasses(): void {
             element.classList.contains("visual-builder__variant-field")
         ) {
             element.classList.remove(
-                visualBuilderStyles()["visual-builder__variant-field-outline"],
+                outlineClass,
                 "visual-builder__variant-field"
             );
             element.classList.add("visual-builder__base-field");
@@ -86,17 +99,10 @@ export function updateVariantClasses(): void {
             element.classList.contains("visual-builder__variant-field")
         ) {
             element.classList.remove(
-                visualBuilderStyles()["visual-builder__variant-field-outline"],
+                outlineClass,
                 "visual-builder__variant-field"
             );
             element.classList.add("visual-builder__disabled-variant-field");
-        }
-        if (!observer) return;
-        // Disconnect this observer after processing
-        observer.disconnect();
-        const index = observers.indexOf(observer);
-        if (index > -1) {
-            observers.splice(index, 1);
         }
     };
 
@@ -104,7 +110,6 @@ export function updateVariantClasses(): void {
         const dataCslp = element.getAttribute(DATA_CSLP_ATTR_SELECTOR);
 
         if (!isValidCslp(dataCslp)) {
-            //recursive call for child nodes
             element.childNodes.forEach((child) => {
                 if (child instanceof HTMLElement) {
                     addElementClasses(child);
@@ -112,14 +117,12 @@ export function updateVariantClasses(): void {
             });
             return;
         }
-        //if element might have been updated by another observer
         if (
             dataCslp.startsWith("v2:") &&
             element.classList.contains("visual-builder__variant-field")
         ) {
             return;
         }
-        // if element has not given variant/base class
         if (
             dataCslp.startsWith("v2:") &&
             !element.classList.contains("visual-builder__variant-field")
@@ -129,20 +132,19 @@ export function updateVariantClasses(): void {
             }
             const variantFieldClasses = ["visual-builder__variant-field"];
             if (highlightVariantFields) {
-                variantFieldClasses.push(visualBuilderStyles()["visual-builder__variant-field-outline"]);
+                variantFieldClasses.push(outlineClass);
             }
             element.classList.add(...variantFieldClasses);
         } else if (!dataCslp.startsWith("v2:")) {
             if (element.classList.contains("visual-builder__variant-field")) {
                 element.classList.remove(
-                    visualBuilderStyles()["visual-builder__variant-field-outline"],
+                    outlineClass,
                     "visual-builder__variant-field"
                 );
             }
             element.classList.add("visual-builder__base-field");
         }
 
-        //recursive call for child nodes
         element.childNodes.forEach((child) => {
             if (child instanceof HTMLElement) {
                 addElementClasses(child);
@@ -150,48 +152,58 @@ export function updateVariantClasses(): void {
         });
     };
 
-    // Create a separate observer for each element
-    const elementsWithCslp = document.querySelectorAll(
-        `[${DATA_CSLP_ATTR_SELECTOR}]`
-    );
-    elementsWithCslp.forEach((elementNode) => {
-        const element = elementNode as HTMLElement;
-        const observer = new MutationObserver((mutations) => {
-            mutations.forEach((mutation) => {
+    const observer = new MutationObserver((mutations) => {
+        const container = document.querySelector(".visual-builder__container");
+        let handled = false;
+        mutations.forEach((mutation) => {
+            if (container && container.contains(mutation.target)) {
+                return;
+            }
+            if (
+                mutation.type === "attributes" &&
+                mutation.attributeName === DATA_CSLP_ATTR_SELECTOR &&
+                mutation.target instanceof HTMLElement
+            ) {
+                const dataCslp = mutation.target.getAttribute(
+                    DATA_CSLP_ATTR_SELECTOR
+                );
+                updateElementClasses(mutation.target, dataCslp || "");
+                handled = true;
+            } else if (mutation.type === "childList") {
+                if (mutation.addedNodes.length > 0) {
+                    mutation.addedNodes.forEach((node) => {
+                        if (node instanceof HTMLElement) {
+                            addElementClasses(node);
+                            handled = true;
+                        }
+                    });
+                }
                 if (
-                    (mutation.type === "attributes" &&
-                        mutation.attributeName === DATA_CSLP_ATTR_SELECTOR) ||
-                    mutation.type === "childList"
+                    mutation.target instanceof HTMLElement &&
+                    mutation.target.hasAttribute(DATA_CSLP_ATTR_SELECTOR)
                 ) {
-                    if (mutation.addedNodes.length > 0) {
-                        mutation.addedNodes.forEach((node) => {
-                            if (node instanceof HTMLElement) {
-                                addElementClasses(node);
-                            }
-                        });
-                    }
-                    const dataCslp = element.getAttribute(
+                    const dataCslp = mutation.target.getAttribute(
                         DATA_CSLP_ATTR_SELECTOR
                     );
-                    updateElementClasses(element, dataCslp || "", observer);
-                    requestDiscussionHighlights();
+                    updateElementClasses(mutation.target, dataCslp || "");
+                    handled = true;
                 }
-            });
+            }
         });
-
-        observers.push(observer);
-        // TODO: Check if we could add attributeFilter to the observer to only observe the attribute changes for the data-cslp attribute.
-        observer.observe(element, {
-            attributes: true,
-            childList: true, // Observe direct children
-            subtree: true,
-        });
+        if (handled) {
+            requestDiscussionHighlights();
+        }
     });
 
-    setTimeout(() => {
-        if (observers.length > 0) {
-            observers.forEach((observer) => observer.disconnect());
-            observers.length = 0;
-        }
+    activeVariantObserver = observer;
+    observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: [DATA_CSLP_ATTR_SELECTOR],
+        childList: true,
+        subtree: true,
+    });
+
+    activeVariantObserverTimeout = setTimeout(() => {
+        disconnectActiveVariantObserver();
     }, VARIANT_UPDATE_DELAY_MS);
 }

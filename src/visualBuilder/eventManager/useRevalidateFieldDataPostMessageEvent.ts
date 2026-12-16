@@ -1,6 +1,8 @@
 import { VisualBuilder } from "..";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp";
 import { FieldSchemaMap } from "../utils/fieldSchemaMap";
+import { clearEntryPermissionsAndStageCache } from "../utils/fetchEntryPermissionsAndStageDetails";
+import { clearFieldLabelCaches } from "../components/fieldLabelWrapper";
 import { hideFocusOverlay } from "../generators/generateOverlay";
 import { handleBuilderInteraction } from "../listeners/mouseClick";
 
@@ -43,8 +45,9 @@ export async function handleRevalidateFieldData(): Promise<void> {
             }
         }
 
-        // Fallback 1: Clear all field schema cache
         FieldSchemaMap.clear();
+        clearEntryPermissionsAndStageCache();
+        clearFieldLabelCaches();
     } catch (error) {
         console.error("Error handling revalidate field data:", error);
         // Final fallback - refresh the page

@@ -4,58 +4,59 @@
  * @param uidResolver - Function that generates a unique ID from the arguments passed to fetchFn
  * @returns A cached version of the fetch function with the same signature
  */
+export interface CachedFetchOptions<TResult> {
+    ttlMs?: number;
+    shouldCache?: (result: TResult) => boolean;
+}
+
 export function createCachedFetch<TArgs extends any[], TResult>(
     fetchFn: (...args: TArgs) => Promise<TResult>,
-    uidResolver: (...args: TArgs) => string = (...args) => JSON.stringify(args)
+    uidResolver: (...args: TArgs) => string = (...args) => JSON.stringify(args),
+    options?: CachedFetchOptions<TResult>
 ): {
     (...args: TArgs): Promise<TResult>;
     clearCache: () => void;
 } {
-    // Cache storage
-    const cache = new Map<string, TResult>();
-    // Track in-flight requests
+    const cache = new Map<string, { value: TResult; expiresAt: number | null }>();
     const pendingPromises = new Map<string, Promise<TResult>>();
+    const ttlMs = options?.ttlMs;
+    const shouldCache = options?.shouldCache;
 
-    /**
-     * The cached fetch function
-     * @param args - Arguments to pass to the original fetch function
-     * @returns Promise that resolves with the data
-     */
     async function cachedFetch(...args: TArgs): Promise<TResult> {
-        // Generate unique ID for these arguments
         const uid = uidResolver(...args);
 
-        // Return cached value if available
-        if (cache.has(uid)) {
-            return cache.get(uid)!;
+        const cached = cache.get(uid);
+        if (cached) {
+            if (cached.expiresAt === null || Date.now() < cached.expiresAt) {
+                return cached.value;
+            }
+            cache.delete(uid);
         }
 
-        // Return existing promise if request is already in progress
         if (pendingPromises.has(uid)) {
             return pendingPromises.get(uid)!;
         }
 
-        // Create new promise for this request
         const promise = fetchFn(...args)
             .then((data) => {
-                // Store result in cache
-                cache.set(uid, data);
-                // Remove from pending
+                if (!shouldCache || shouldCache(data)) {
+                    cache.set(uid, {
+                        value: data,
+                        expiresAt: ttlMs !== undefined ? Date.now() + ttlMs : null,
+                    });
+                }
                 pendingPromises.delete(uid);
                 return data;
             })
             .catch((error) => {
-                // Clean up on error
                 pendingPromises.delete(uid);
                 throw error;
             });
 
-        // Store the promise
         pendingPromises.set(uid, promise);
         return promise;
     }
 
-    // Add clearCache method to the function
     cachedFetch.clearCache = () => {
         cache.clear();
         pendingPromises.clear();

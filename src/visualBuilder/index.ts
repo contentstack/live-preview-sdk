@@ -114,11 +114,40 @@ export class VisualBuilder {
         });
     }
 
+    private scrollRafId: number | null = null;
+
+    private flushScrollUpdates = () => {
+        this.scrollRafId = null;
+        const container = this.visualBuilderContainer;
+        const hasCollab =
+            !container ||
+            Boolean(container.querySelector(".visual-builder__collab-wrapper"));
+        const hasHighlightedComments =
+            !container ||
+            Boolean(
+                container.querySelector(
+                    ".visual-builder__highlighted-comment-wrapper"
+                )
+            );
+        if (hasCollab) {
+            updateCollabIconPosition();
+            updatePopupPositions();
+            updateSuggestionListPosition();
+        }
+        if (hasHighlightedComments) {
+            updateHighlightedCommentIconPosition();
+        }
+    };
+
     private scrollEventHandler = () => {
-        updateCollabIconPosition();
-        updatePopupPositions();
-        updateSuggestionListPosition();
-        updateHighlightedCommentIconPosition(); // Update icons position
+        if (this.scrollRafId !== null) {
+            return;
+        }
+        if (typeof requestAnimationFrame === "function") {
+            this.scrollRafId = requestAnimationFrame(this.flushScrollUpdates);
+        } else {
+            this.flushScrollUpdates();
+        }
     };
 
     private resizeEventHandler = () => {
@@ -284,14 +313,26 @@ export class VisualBuilder {
         { trailing: true }
     );
 
-    private mutationObserver = new MutationObserver(this.onBodyMutation);
+    private handleBodyMutations = (mutations: MutationRecord[]) => {
+        const container = this.visualBuilderContainer;
+        if (
+            container &&
+            mutations.length > 0 &&
+            mutations.every((mutation) => container.contains(mutation.target))
+        ) {
+            return;
+        }
+        this.onBodyMutation();
+    };
+
+    private mutationObserver = new MutationObserver(this.handleBodyMutations);
 
     private threadMutationObserver = new MutationObserver(
         debounce(() => {
             const container = document.querySelector(
                 ".visual-builder__container"
             );
-            if (container && threadsPayload) {
+            if (container && threadsPayload.length > 0) {
                 const unrenderedThreads =
                     filterUnrenderedThreads(threadsPayload);
 
@@ -310,6 +351,7 @@ export class VisualBuilder {
                 }
 
                 threadsPayload = [];
+                this.threadMutationObserver.disconnect();
             }
         }, 1000)
     );
@@ -318,7 +360,9 @@ export class VisualBuilder {
         // Handles changes in element positions due to sidebar toggling or window resizing,
         // triggering a redraw of the visual builder
         window.addEventListener("resize", this.resizeEventHandler);
-        window.addEventListener("scroll", this.scrollEventHandler);
+        window.addEventListener("scroll", this.scrollEventHandler, {
+            passive: true,
+        });
         initUI({
             resizeObserver: this.resizeObserver,
         });
@@ -383,11 +427,13 @@ export class VisualBuilder {
                     customCursor: this.customCursor,
                 });
 
-                this.threadMutationObserver.observe(document.body, {
-                    childList: true,
-                    subtree: true,
-                    attributes: false,
-                });
+                if (threadsPayload.length > 0) {
+                    this.threadMutationObserver.observe(document.body, {
+                        childList: true,
+                        subtree: true,
+                        attributes: false,
+                    });
+                }
 
                 useHistoryPostMessageEvent();
                 useCollab();
@@ -472,6 +518,13 @@ export class VisualBuilder {
         // Remove event listeners
         window.removeEventListener("resize", this.resizeEventHandler);
         window.removeEventListener("scroll", this.scrollEventHandler);
+        if (
+            this.scrollRafId !== null &&
+            typeof cancelAnimationFrame === "function"
+        ) {
+            cancelAnimationFrame(this.scrollRafId);
+            this.scrollRafId = null;
+        }
 
         // Remove custom event listeners
         removeEventListeners({
