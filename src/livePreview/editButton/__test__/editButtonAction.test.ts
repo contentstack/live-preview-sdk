@@ -1,3 +1,9 @@
+import {
+    NO_ACK_REJECTION,
+    NOT_PINNED_REJECTION,
+    expectNoUnhandledRejection,
+    rejectSendWithNotPinned,
+} from "../../../__test__/notPinnedRejection";
 import crypto from "crypto";
 import { vi } from "vitest";
 import { convertObjectToMinifiedString, sleep } from "../../../__test__/utils";
@@ -488,6 +494,111 @@ describe("cslp tooltip", () => {
 
         locationSpy.mockRestore();
     });
+    it("handles a NOT_PINNED rejection of the scroll postMessage without an unhandled rejection", async () => {
+        const { location } = window;
+        vi.spyOn(window, "location", "get").mockImplementation(() => {
+            const mockLocation = JSON.parse(JSON.stringify(location));
+            mockLocation.href = "https://example.com";
+            return mockLocation;
+        });
+        vi.spyOn(window, "top", "get").mockImplementation(() => {
+            const mockLocation = JSON.parse(JSON.stringify(location));
+            mockLocation.href = "https://example1.com";
+            return mockLocation;
+        });
+        const target = document.createElement("div");
+        target.setAttribute(
+            "data-cslp",
+            "content-type-1.entry-uid-1.en-us.field-title"
+        );
+        document.body.appendChild(target);
+        new LivePreviewEditButton();
+        if (!livePreviewPostMessage) {
+            throw new Error("livePreviewPostMessage is not defined");
+        }
+        const { restore, rejected } =
+            rejectSendWithNotPinned(livePreviewPostMessage);
+
+        try {
+            await expectNoUnhandledRejection(() => {
+                target.dispatchEvent(
+                    new CustomEvent("mouseover", { bubbles: true })
+                );
+                (
+                    document.querySelector(
+                        "[data-test-id='cslp-singular-edit-button']"
+                    ) as HTMLDivElement
+                )?.click();
+            });
+        } finally {
+            restore();
+        }
+
+        expect(rejected).toEqual(["scroll"]);
+    });
+
+    async function clickEditButtonWithScrollRejecting(rejection: unknown) {
+        const { location } = window;
+        vi.spyOn(window, "location", "get").mockImplementation(() => {
+            const mockLocation = JSON.parse(JSON.stringify(location));
+            mockLocation.href = "https://example.com";
+            return mockLocation;
+        });
+        vi.spyOn(window, "top", "get").mockImplementation(() => {
+            const mockLocation = JSON.parse(JSON.stringify(location));
+            mockLocation.href = "https://example1.com";
+            return mockLocation;
+        });
+        const target = document.createElement("div");
+        target.setAttribute(
+            "data-cslp",
+            "content-type-1.entry-uid-1.en-us.field-title"
+        );
+        document.body.appendChild(target);
+        new LivePreviewEditButton();
+        const send = vi
+            .spyOn(livePreviewPostMessage!, "send")
+            .mockRejectedValue(rejection);
+        target.dispatchEvent(new CustomEvent("mouseover", { bubbles: true }));
+        (
+            document.querySelector(
+                "[data-test-id='cslp-singular-edit-button']"
+            ) as HTMLDivElement
+        )?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(send).toHaveBeenCalledWith("scroll", expect.anything());
+    }
+
+    it.each([
+        ["not pinned", NOT_PINNED_REJECTION],
+        ["no ACK", NO_ACK_REJECTION],
+    ])(
+        "does not log a %s rejection of the scroll postMessage",
+        async (_name, rejection) => {
+            const warn = vi
+                .spyOn(PublicLogger, "warn")
+                .mockImplementation(() => {});
+
+            await clickEditButtonWithScrollRejecting(rejection);
+
+            expect(warn).not.toHaveBeenCalled();
+        }
+    );
+
+    it("logs any other rejection of the scroll postMessage", async () => {
+        const warn = vi
+            .spyOn(PublicLogger, "warn")
+            .mockImplementation(() => {});
+        const failure = new Error("closed");
+
+        await clickEditButtonWithScrollRejecting(failure);
+
+        expect(warn).toHaveBeenCalledWith(
+            "Failed to send post message",
+            failure
+        );
+    });
+
     test.each([
         ["a single field", "field-title", "field-title"],
         ["a group instance", "cards.1", "cards"],

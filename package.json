@@ -48,7 +48,7 @@
     "devDependencies": {
         "@commitlint/cli": "^20.2.0",
         "@commitlint/config-conventional": "^16.2.4",
-        "@contentstack/advanced-post-message": "^0.0.5",
+        "@contentstack/advanced-post-message": "file:vendor/advanced-post-message-1.0.0.tgz",
         "@eslint/js": "^9.10.0",
         "@testing-library/jest-dom": "^6.5.0",
         "@testing-library/preact": "^3.2.4",

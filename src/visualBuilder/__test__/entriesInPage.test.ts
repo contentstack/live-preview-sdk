@@ -6,6 +6,11 @@ import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 import { Mock } from "vitest";
 
+vi.mock("../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../utils/visualBuilderPostMessage", () => ({
     __esModule: true,
     default: {

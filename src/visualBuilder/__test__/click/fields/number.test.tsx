@@ -17,6 +17,11 @@ const VALUES = {
     number: "10.5",
 };
 
+vi.mock("../../../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../../../components/FieldToolbar", () => {
     return {
         default: () => {

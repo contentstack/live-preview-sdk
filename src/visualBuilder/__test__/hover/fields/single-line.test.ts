@@ -6,6 +6,11 @@ import { FieldSchemaMap } from "../../../utils/fieldSchemaMap";
 import { mockDomRect } from "./mockDomRect";
 import { screen } from "@testing-library/preact";
 
+vi.mock("../../../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../../../utils/visualBuilderPostMessage", async () => {
     const { getAllContentTypes } = await vi.importActual<
         typeof import("../../../../__test__/data/contentType")

@@ -1,5 +1,7 @@
+import { NOT_PINNED_REJECTION } from "../../../__test__/notPinnedRejection";
 import { getFieldSchemaMap } from "../../../__test__/data/fieldSchemaMap";
 import { FieldSchemaMap } from "../fieldSchemaMap";
+import visualBuilderPostMessage from "../visualBuilderPostMessage";
 import { VisualBuilderPostMessageEvents } from "../types/postMessage.types";
 
 vi.mock("../../utils/visualBuilderPostMessage", async () => {
@@ -33,6 +35,24 @@ describe("field Schema map", () => {
 
     afterEach(() => {
         FieldSchemaMap.clear();
+    });
+
+    test("sends the schema request again after a NOT_PINNED rejection", async () => {
+        const send = vi.mocked(visualBuilderPostMessage!.send);
+        send.mockRejectedValueOnce(
+            NOT_PINNED_REJECTION
+        );
+
+        await expect(
+            FieldSchemaMap.getFieldSchema("all_fields", "title")
+        ).rejects.toContain("not pinned");
+        const schema = await FieldSchemaMap.getFieldSchema(
+            "all_fields",
+            "title"
+        );
+
+        expect(schema).toBeTruthy();
+        expect(send).toHaveBeenCalledTimes(2);
     });
 
     test("should set the field schema map", () => {

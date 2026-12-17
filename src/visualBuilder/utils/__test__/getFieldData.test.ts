@@ -1,3 +1,4 @@
+import { NOT_PINNED_REJECTION } from "../../../__test__/notPinnedRejection";
 import { CslpData } from "../../../cslp/types/cslp.types";
 import { getFieldData } from "../getFieldData";
 import visualBuilderPostMessage from "../visualBuilderPostMessage";
@@ -83,6 +84,14 @@ describe("getFieldData", () => {
         );
 
         expect(visualBuilderPostMessage?.send).toHaveBeenCalledTimes(1);
+    });
+
+    test("should return an empty string when the send rejects with NOT_PINNED", async () => {
+        vi.mocked(visualBuilderPostMessage!.send).mockRejectedValueOnce(
+            NOT_PINNED_REJECTION
+        );
+
+        await expect(getFieldData(mockFieldMetadata)).resolves.toBe("");
     });
 
     test("should return an empty string if there is a post message error", async () => {

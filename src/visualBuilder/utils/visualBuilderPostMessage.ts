@@ -7,7 +7,7 @@ if (typeof window !== "undefined") {
     visualBuilderPostMessage = new EventManager(VISUAL_BUILDER_CHANNEL_ID, {
         target: window.parent,
         debug: false,
-        // suppressErrors: true,
+        pin: { mode: "client", on: "init" },
     });
 }
 

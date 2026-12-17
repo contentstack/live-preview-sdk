@@ -1,3 +1,7 @@
+import {
+    expectNoUnhandledRejection,
+    rejectSendWithNotPinned,
+} from "../../../__test__/notPinnedRejection";
 import { fireEvent, waitFor } from "@testing-library/preact";
 import {
     addFocusOverlay,
@@ -18,7 +22,7 @@ vi.mock("../visualBuilderPostMessage", () => {
     return {
         __esModule: true,
         default: {
-            send: vi.fn(),
+            send: vi.fn().mockResolvedValue(undefined),
             on: vi.fn(),
         },
     };
@@ -296,6 +300,29 @@ describe("hideFocusOverlay", () => {
                 },
             }
         );
+    });
+
+    test("handles a NOT_PINNED rejection of the update field event", async () => {
+        editedElement.setAttribute("contenteditable", "true");
+        VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM =
+            editedElement;
+        const { restore: restoreSend, rejected } = rejectSendWithNotPinned(
+            visualBuilderPostMessage as any
+        );
+
+        try {
+            await expectNoUnhandledRejection(async () => {
+                fireEvent.change(editedElement, {
+                    target: { innerHTML: "New text" },
+                });
+                fireEvent.click(focusOverlayWrapper);
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+        } finally {
+            restoreSend();
+        }
+
+        expect(rejected).toEqual([VisualBuilderPostMessageEvents.UPDATE_FIELD]);
     });
 
     test("should not send update field event when focusFieldReceivedInput is false", () => {

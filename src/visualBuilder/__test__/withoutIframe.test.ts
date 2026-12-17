@@ -1,9 +1,5 @@
 import crypto from "crypto";
 
-import {
-    triggerAndWaitForClickAction,
-    waitForBuilderSDKToBeInitialized,
-} from "../../__test__/utils";
 import { VisualBuilder } from "../index";
 import Config from "../../configManager/configManager";
 import { isOpenInBuilder } from "../../utils";
@@ -57,13 +53,16 @@ describe("When outside the Visual Builder, the Visual Builder", () => {
     test("should have the start editing button", async () => {
         new VisualBuilder();
 
-        await waitForBuilderSDKToBeInitialized(visualBuilderPostMessage);
         await waitFor(() => {
             const startEditingButton = document.querySelector(
                 `[data-testid="vcms-start-editing-btn"]`
             );
             expect(startEditingButton).toBeTruthy();
         });
+        expect(visualBuilderPostMessage?.send).not.toBeCalledWith(
+            "init",
+            expect.anything()
+        );
     });
 
     test("should not have clickable elements", async () => {
@@ -78,7 +77,6 @@ describe("When outside the Visual Builder, the Visual Builder", () => {
 
         new VisualBuilder();
 
-        await waitForBuilderSDKToBeInitialized(visualBuilderPostMessage);
         await fireEvent.click(h1);
 
         expect(h1.getAttribute("contenteditable")).toBe(null);

@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import { render } from "preact";
 import { css } from "goober";
 import CollabIndicator from "../components/Collab/CollabIndicator";
@@ -413,10 +414,9 @@ export function isCollabThread(target: HTMLElement): boolean {
 }
 
 export function handleMissingThreads(payload: MissingThreadsInfo) {
-    visualBuilderPostMessage?.send(
-        VisualBuilderPostMessageEvents.COLLAB_MISSING_THREADS,
-        payload
-    );
+    visualBuilderPostMessage
+        ?.send(VisualBuilderPostMessageEvents.COLLAB_MISSING_THREADS, payload)
+        .catch(ignoreHostNotReadyRejection);
 }
 
 export function handleEmptyThreads() {

@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../../common/postMessageRejection";
 import classNames from "classnames";
 import React, { useRef, useEffect } from "preact/compat";
 import { visualBuilderStyles } from "../../visualBuilder.style";
@@ -137,13 +138,15 @@ export const FieldRevertComponent = (props: FieldRevertComponentProps) => {
 
     function handleOnClick(item: IItem) {
         const { fieldDataName, action } = item;
-        visualBuilderPostMessage?.send("send-variant-revert-action-trigger", {
-            fieldDataName,
-            action,
-            euid: fieldMetadata.entry_uid,
-            ct_uid: fieldMetadata.content_type_uid,
-            locale: fieldMetadata.locale,
-        });
+        visualBuilderPostMessage
+            ?.send("send-variant-revert-action-trigger", {
+                fieldDataName,
+                action,
+                euid: fieldMetadata.entry_uid,
+                ct_uid: fieldMetadata.content_type_uid,
+                locale: fieldMetadata.locale,
+            })
+            .catch(ignoreHostNotReadyRejection);
     }
 
     return (

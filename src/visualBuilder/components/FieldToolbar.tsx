@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import { CslpData } from "../../cslp/types/cslp.types";
 import { CslpData as CslpDataUtil } from "../../utils/cslpdata";
 import getChildrenDirection from "../utils/getChildrenDirection";
@@ -69,7 +70,7 @@ function handleReplaceAsset(fieldMetadata: CslpData) {
         {
             fieldMetadata,
         }
-    );
+    ).catch(ignoreHostNotReadyRejection);
 }
 
 function handleReplaceReference(fieldMetadata: CslpData) {
@@ -91,14 +92,14 @@ function handleReplaceReference(fieldMetadata: CslpData) {
             fieldPathWithIndex: fieldMetadata.fieldPathWithIndex,
             entryPath,
         }
-    );
+    ).catch(ignoreHostNotReadyRejection);
 }
 
 function handleEdit(fieldMetadata: CslpData) {
     visualBuilderPostMessage?.send(
         VisualBuilderPostMessageEvents.OPEN_FIELD_EDIT_MODAL,
         { fieldMetadata }
-    );
+    ).catch(ignoreHostNotReadyRejection);
 }
 
 function handleFormFieldFocus(eventDetails: VisualBuilderCslpEventDetails) {
@@ -109,7 +110,7 @@ function handleFormFieldFocus(eventDetails: VisualBuilderCslpEventDetails) {
             DOMEditStack: getDOMEditStack(editableElement),
             toggleVisibility: true,
         }
-    );
+    ).catch(ignoreHostNotReadyRejection);
 }
 
 function FieldToolbarComponent(

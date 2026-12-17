@@ -13,6 +13,11 @@ import { triggerAndWaitForClickAction } from "../../../../__test__/utils";
 
 const EXAMPLE_STAGE_NAME = "Example Stage";
 
+vi.mock("../../../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../../../components/FieldToolbar", () => {
     return {
         default: () => {

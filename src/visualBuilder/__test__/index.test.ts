@@ -21,6 +21,11 @@ import * as variantModule from "../eventManager/useVariantsPostMessageEvent";
 
 const INLINE_EDITABLE_FIELD_VALUE = "Hello World";
 
+vi.mock("../../common/inIframe", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../common/inIframe")>()),
+    inIframe: () => true,
+}));
+
 vi.mock("../utils/visualBuilderPostMessage", async (importOriginal) => {
     const { getAllContentTypes } = await vi.importActual<
         typeof import("../../__test__/data/contentType")

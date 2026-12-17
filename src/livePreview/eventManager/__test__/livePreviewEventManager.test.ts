@@ -96,6 +96,7 @@ describe("livePreviewEventManager", () => {
                 target: mockWindow.parent,
                 debug: false,
                 suppressErrors: true,
+                pin: { mode: "client", on: "init" },
             });
             expect(module.default).toBe(mockEventManager);
         });
@@ -110,6 +111,7 @@ describe("livePreviewEventManager", () => {
                 target: mockWindow.opener,
                 debug: false,
                 suppressErrors: true,
+                pin: { mode: "client", on: "init" },
             });
             expect(module.default).toBe(mockEventManager);
         });
@@ -193,6 +195,7 @@ describe("livePreviewEventManager", () => {
                     target: undefined,
                     debug: false,
                     suppressErrors: true,
+                    pin: { mode: "client", on: "init" },
                 });
                 expect(module.default).toBe(mockEventManager);
             });
@@ -208,6 +211,7 @@ describe("livePreviewEventManager", () => {
                     target: undefined,
                     debug: false,
                     suppressErrors: true,
+                    pin: { mode: "client", on: "init" },
                 });
                 expect(module.default).toBe(mockEventManager);
             });

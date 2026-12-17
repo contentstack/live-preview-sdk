@@ -1,3 +1,4 @@
+import { NOT_PINNED_REJECTION, NO_ACK_REJECTION } from "../../../__test__/notPinnedRejection";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { ignoreMissingListener } from "../postMessageErrors";
 import { VisualBuilderPostMessageEvents } from "../types/postMessage.types";
@@ -24,13 +25,23 @@ describe("ignoreMissingListener", () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
+    it("stays silent when the send rejects because the window is not pinned yet", () => {
+        const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});
+
+        ignoreMissingListener(EVENT)(
+            NOT_PINNED_REJECTION
+        );
+
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     // The shapes the library's own timeout paths reject with. Neither carries a
     // code, so both must fall through to the warning.
     it.each([
         ["an Error, as the closed-window path rejects", new Error("closed")],
         [
             "a bare string, as the no-ack timeout rejects",
-            "contentstack-adv-post-message: The ACK was not received",
+            NO_ACK_REJECTION,
         ],
     ])("warns on %s so a real failure stays visible", (_shape, error) => {
         const warn = vi.spyOn(PublicLogger, "warn").mockImplementation(() => {});

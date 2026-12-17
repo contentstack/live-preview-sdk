@@ -1,3 +1,4 @@
+import { ignoreHostNotReadyRejection } from "../../common/postMessageRejection";
 import React, { useState, useEffect, useMemo } from "preact/compat";
 import { EmptyAppIcon } from "./icons/EmptyAppIcon";
 import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types";
@@ -71,7 +72,7 @@ export const FieldLocationAppList = ({
                 position: toolbarRef.current?.getBoundingClientRect(),
                 DomEditStack:domEditStack
             }
-        );
+        ).catch(ignoreHostNotReadyRejection);
         setDisplayAllApps(false);
     };
 
