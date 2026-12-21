@@ -718,6 +718,102 @@ describe("FieldToolbarComponent", () => {
             expect(replaceButton).toBeInTheDocument();
         });
 
+        test("a file tagged by its url gets move and delete, sent for its instance", async () => {
+            // The site tags `file.1.url`, so the cslp carries no trailing index.
+            const urlTaggedMetadata: CslpData = {
+                ...mockMultipleFieldMetadata,
+                fieldPath: "file.url",
+                fieldPathWithIndex: "file.1.url",
+                multipleFieldMetadata: {
+                    index: 1,
+                    parentDetails: {
+                        parentPath: "file",
+                        parentCslpValue: "entry.contentType.locale.file",
+                    },
+                },
+                instance: { fieldPathWithIndex: "file.1.url" },
+            };
+
+            const { container } = render(
+                <FieldToolbarComponent
+                    eventDetails={{
+                        ...mockEventDetails,
+                        fieldMetadata: urlTaggedMetadata,
+                    }}
+                    hideOverlay={vi.fn()}
+                />
+            );
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+
+            const deleteButton = (await findByTestId(
+                container,
+                "visual-builder__focused-toolbar__multiple-field-toolbar__delete-button",
+                {},
+                { timeout: 1000 }
+            )) as HTMLElement;
+            expect(
+                container.querySelector(
+                    '[data-testid="visual-builder__focused-toolbar__multiple-field-toolbar__move-left-button"]'
+                )
+            ).toBeInTheDocument();
+
+            fireEvent.click(deleteButton);
+
+            expect(handleDeleteInstance).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    fieldPath: "file",
+                    fieldPathWithIndex: "file",
+                    instance: { fieldPathWithIndex: "file.1" },
+                    multipleFieldMetadata: expect.objectContaining({
+                        index: 1,
+                    }),
+                })
+            );
+        });
+
+        test.each([
+            // the file field `file` in group instance 1, not an asset key
+            ["group", "group.1.file"],
+            // the same, when the group and the file field share the uid
+            ["file", "file.1.file"],
+        ])("a whole file field inside a multiple group stays whole (%s)", async (group, path) => {
+            const groupedFieldMetadata: CslpData = {
+                ...mockMultipleFieldMetadata,
+                fieldPath: `${group}.file`,
+                fieldPathWithIndex: path,
+                multipleFieldMetadata: {
+                    index: 1,
+                    parentDetails: {
+                        parentPath: group,
+                        parentCslpValue: `entry.contentType.locale.${group}`,
+                    },
+                },
+                instance: { fieldPathWithIndex: path },
+            };
+
+            const { container } = render(
+                <FieldToolbarComponent
+                    eventDetails={{
+                        ...mockEventDetails,
+                        fieldMetadata: groupedFieldMetadata,
+                    }}
+                    hideOverlay={vi.fn()}
+                />
+            );
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+
+            await findByTestId(container, "visual-builder-form", {}, { timeout: 1000 });
+            expect(
+                container.querySelector(
+                    '[data-testid="visual-builder__focused-toolbar__multiple-field-toolbar__delete-button"]'
+                )
+            ).not.toBeInTheDocument();
+        });
+
         test("passes disabled state correctly to child components when field is disabled", async () => {
             // Mock isFieldDisabled to return disabled state
             vi.mocked(isFieldDisabled).mockReturnValue({
