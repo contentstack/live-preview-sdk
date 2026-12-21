@@ -143,6 +143,37 @@ function handleReplaceReference(
     );
 }
 
+/**
+ * A site may tag each file of a multiple file field by one of its asset's keys
+ * (`images.1.url`) instead of the instance (`images.1`). The cslp then carries no
+ * trailing index, so it reads as the whole field: no move or delete, and the
+ * instance path the handlers send is wrong (`images.1.url.1`). Read it as the
+ * instance it belongs to. The segment before the index must be the file field and
+ * the last one must not be: a whole file field inside a multiple group
+ * (`group.1.url`, or `file.1.file` when both share a uid) stays whole.
+ */
+function toFileInstanceMetadata(
+    fieldMetadata: CslpData,
+    fieldUid: string
+): CslpData {
+    const segments = fieldMetadata.instance.fieldPathWithIndex.split(".");
+    const index = segments.at(-2);
+    if (
+        segments.at(-3) !== fieldUid ||
+        segments.at(-1) === fieldUid ||
+        index === undefined ||
+        !/^\d+$/.test(index)
+    ) {
+        return fieldMetadata;
+    }
+    return {
+        ...fieldMetadata,
+        fieldPath: fieldMetadata.fieldPath.split(".").slice(0, -1).join("."),
+        fieldPathWithIndex: segments.slice(0, -2).join("."),
+        instance: { fieldPathWithIndex: segments.slice(0, -1).join(".") },
+    };
+}
+
 function handleEdit(fieldMetadata: CslpData) {
     visualBuilderPostMessage?.send(
         VisualBuilderPostMessageEvents.OPEN_FIELD_EDIT_MODAL,
@@ -224,6 +255,14 @@ function FieldToolbarComponent(
         ? peerLockMessage(containerPeerLock)
         : null;
 
+    // The instance a url-tagged file belongs to, once the schema says it is a multiple file field.
+    const instanceMetadata =
+        fieldSchema &&
+        getFieldType(fieldSchema) === FieldDataType.FILE &&
+        fieldSchema.multiple
+            ? toFileInstanceMetadata(fieldMetadata, fieldSchema.uid)
+            : fieldMetadata;
+
     let disableFieldActions = Boolean(restrictionReason);
     let isCustomFieldMultipleInstance = false;
     let isCustomFieldWholeMultiple = false;
@@ -258,9 +297,9 @@ function FieldToolbarComponent(
         // It is not needed except taxanomy.
         isWholeMultipleField =
             isMultiple &&
-            (fieldMetadata.fieldPathWithIndex ===
-                fieldMetadata.instance.fieldPathWithIndex ||
-                fieldMetadata.multipleFieldMetadata?.index === -1);
+            (instanceMetadata.fieldPathWithIndex ===
+                instanceMetadata.instance.fieldPathWithIndex ||
+                instanceMetadata.multipleFieldMetadata?.index === -1);
 
         isCustomFieldMultipleInstance = checkIsCustomFieldMultipleInstance(fieldSchema, fieldMetadata);
         isCustomFieldWholeMultiple =
@@ -386,7 +425,10 @@ function FieldToolbarComponent(
                     );
                     return;
                 } else if (fieldType === FieldDataType.FILE) {
-                    void handleReplaceAsset(fieldMetadata, props.hideOverlay);
+                    void handleReplaceAsset(
+                        instanceMetadata,
+                        props.hideOverlay
+                    );
                     return;
                 }
             }}
@@ -608,7 +650,7 @@ function FieldToolbarComponent(
                                         e.preventDefault();
                                         e.stopPropagation();
                                         handleMoveInstance(
-                                            fieldMetadata,
+                                            instanceMetadata,
                                             "previous"
                                         );
                                     }}
@@ -649,7 +691,7 @@ function FieldToolbarComponent(
                                         e.preventDefault();
                                         e.stopPropagation();
                                         handleMoveInstance(
-                                            fieldMetadata,
+                                            instanceMetadata,
                                             "next"
                                         );
                                     }}
@@ -690,7 +732,7 @@ function FieldToolbarComponent(
                                     onClick={(e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
-                                        handleDeleteInstance(fieldMetadata);
+                                        handleDeleteInstance(instanceMetadata);
                                     }}
                                     disabled={
                                         disableFieldActions ||
