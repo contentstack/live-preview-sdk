@@ -6,6 +6,7 @@ import {
     ALLOWED_REPLACE_FIELDS,
 } from "../utils/constants";
 import { getFieldType } from "../utils/getFieldType";
+import { getFieldData } from "../utils/getFieldData";
 import {
     handleDeleteInstance,
     handleMoveInstance,
@@ -506,13 +507,31 @@ function FieldToolbarComponent(
         </button>
     );
 
-    // TODO sibling count is incorrect for this purpose
+    // The page's markup can't say how many instances the field holds (a url-tagged
+    // file's cell has its row's cells as siblings), so read the count from the entry.
+    const instancesPath = instanceMetadata.fieldPathWithIndex;
+    const [instanceCount, setInstanceCount] = useState<number | null>(null);
+    useEffect(() => {
+        setInstanceCount(null);
+        if (!isMultiple || isWholeMultipleField) return;
+        let stale = false;
+        getFieldData(fieldMetadata, instancesPath)
+            .then((value) => {
+                if (!stale)
+                    setInstanceCount(Array.isArray(value) ? value.length : null);
+            })
+            // Unknown count: leave move right enabled; VE ignores a move past the end.
+            .catch(() => {});
+        return () => {
+            stale = true;
+        };
+    }, [fieldMetadata, instancesPath, isMultiple, isWholeMultipleField]);
 
-    const totalElementCount = targetElement?.parentNode?.childElementCount ?? 1;
-    const indexOfElement = fieldMetadata?.multipleFieldMetadata?.index;
+    const indexOfElement = instanceMetadata.multipleFieldMetadata?.index;
 
     const disableMoveLeft = indexOfElement === 0; // first element
-    const disableMoveRight = indexOfElement === totalElementCount - 1; // last element
+    const disableMoveRight =
+        instanceCount !== null && indexOfElement === instanceCount - 1; // last element
 
     useEffect(() => {
         async function fetchFieldSchema() {

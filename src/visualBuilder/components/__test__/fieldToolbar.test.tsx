@@ -774,6 +774,85 @@ describe("FieldToolbarComponent", () => {
         });
 
         test.each([
+            [0, true, false],
+            [1, false, false],
+            [2, false, true],
+        ])(
+            "a url-tagged file %i of 3 disables move left %s and move right %s, whatever its row holds",
+            async (index, leftDisabled, rightDisabled) => {
+                // The url cell sits in a key/value row: its parent has 2 children, not 3 files.
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                row.append(document.createElement("td"), cell);
+                document.body.appendChild(row);
+                const send = vi.mocked(visualBuilderPostMessage!.send);
+                const defaultSend = send.getMockImplementation();
+                onTestFinished(() => {
+                    send.mockImplementation(defaultSend!);
+                });
+                send.mockImplementation(
+                    (async (eventName: string) =>
+                        eventName === VisualBuilderPostMessageEvents.GET_FIELD_DATA
+                            ? { fieldData: [{}, {}, {}] }
+                            : {}) as any
+                );
+                const urlTaggedMetadata: CslpData = {
+                    ...mockMultipleFieldMetadata,
+                    fieldPath: "file.url",
+                    fieldPathWithIndex: `file.${index}.url`,
+                    multipleFieldMetadata: {
+                        index,
+                        parentDetails: {
+                            parentPath: "file",
+                            parentCslpValue: "entry.contentType.locale.file",
+                        },
+                    },
+                    instance: { fieldPathWithIndex: `file.${index}.url` },
+                };
+
+                const { container } = render(
+                    <FieldToolbarComponent
+                        eventDetails={{
+                            ...mockEventDetails,
+                            fieldMetadata: urlTaggedMetadata,
+                            editableElement: cell,
+                        }}
+                        hideOverlay={vi.fn()}
+                    />
+                );
+
+                const moveRight = await findByTestId(
+                    container,
+                    "visual-builder__focused-toolbar__multiple-field-toolbar__move-right-button",
+                    {},
+                    { timeout: 1000 }
+                );
+                await waitFor(() =>
+                    expect(visualBuilderPostMessage!.send).toHaveBeenCalledWith(
+                        VisualBuilderPostMessageEvents.GET_FIELD_DATA,
+                        expect.objectContaining({ entryPath: "file" })
+                    )
+                );
+                // Let the count arrive, so an enabled button is not just the unknown-count default.
+                await act(async () => {
+                    await new Promise((resolve) => setTimeout(resolve, 0));
+                });
+                await waitFor(() =>
+                    expect((moveRight as HTMLButtonElement).disabled).toBe(
+                        rightDisabled
+                    )
+                );
+                expect(
+                    (
+                        container.querySelector(
+                            '[data-testid="visual-builder__focused-toolbar__multiple-field-toolbar__move-left-button"]'
+                        ) as HTMLButtonElement
+                    ).disabled
+                ).toBe(leftDisabled);
+            }
+        );
+
+        test.each([
             // the file field `file` in group instance 1, not an asset key
             ["group", "group.1.file"],
             // the same, when the group and the file field share the uid
