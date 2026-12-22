@@ -36,18 +36,18 @@ const tooltipBaseStyle = `
 function createVisualBuilderStyles() {
     return {
         "visual-builder__container": css`
-            --outline-transition: all 0.15s ease-in;
+            --outline-transition: none;
             font-family: "Inter", sans-serif;
         `,
         "visual-builder__cursor": css`
             visibility: hidden;
             height: 0;
+            position: fixed;
+            top: 0;
+            left: 0;
 
             &.visible {
                 visibility: visible;
-                position: fixed;
-                top: 0;
-                left: 0;
                 z-index: 2147483647 !important;
 
                 color: #fff;
@@ -984,7 +984,7 @@ let cachedVisualBuilderStyles: ReturnType<typeof createVisualBuilderStyles> | nu
     null;
 
 export function visualBuilderStyles() {
-    if (!cachedVisualBuilderStyles) {
+    if (!cachedVisualBuilderStyles || !document.getElementById("_goober")) {
         cachedVisualBuilderStyles = createVisualBuilderStyles();
     }
     return cachedVisualBuilderStyles;
