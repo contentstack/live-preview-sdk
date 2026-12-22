@@ -14,7 +14,10 @@ import { VB_EmptyBlockParentClass } from "../..";
 import Config from "../../configManager/configManager";
 import { isCollabThread } from "../generators/generateThread";
 import { HandleBuilderInteractionParams } from "./mouseClick";
-import { appendFieldPathDropdown } from "../generators/generateToolbar";
+import {
+    appendFieldPathDropdown,
+    removeFieldToolbar,
+} from "../generators/generateToolbar";
 import { VisualBuilderCslpEventDetails } from "../types/visualBuilder.types";
 import { CslpData } from "../../cslp/types/cslp.types";
 import { fetchEntryPermissionsAndStageDetails } from "../utils/fetchEntryPermissionsAndStageDetails";
@@ -66,17 +69,40 @@ function collabCustomCursor(customCursor: HTMLDivElement | null): void {
     });
 }
 
-function handleCursorPosition(
+let cursorRafId: number | null = null;
+let pendingCursorX = 0;
+let pendingCursorY = 0;
+let pendingCursorElement: HTMLDivElement | null = null;
+
+function applyCursorPosition(): void {
+    cursorRafId = null;
+    if (pendingCursorElement) {
+        pendingCursorElement.style.transform = `translate3d(${pendingCursorX}px, ${pendingCursorY}px, 0)`;
+    }
+}
+
+function scheduleCursorPosition(
     event: MouseEvent,
     customCursor: HTMLDivElement | null
 ): void {
-    if (customCursor) {
-        const mouseY = event.clientY;
-        const mouseX = event.clientX;
-
-        customCursor.style.left = `${mouseX}px`;
-        customCursor.style.top = `${mouseY}px`;
+    if (!customCursor) return;
+    pendingCursorX = event.clientX;
+    pendingCursorY = event.clientY;
+    pendingCursorElement = customCursor;
+    if (cursorRafId !== null) return;
+    if (typeof requestAnimationFrame === "function") {
+        cursorRafId = requestAnimationFrame(applyCursorPosition);
+    } else {
+        applyCursorPosition();
     }
+}
+
+function cancelScheduledCursorPosition(): void {
+    if (cursorRafId !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(cursorRafId);
+    }
+    cursorRafId = null;
+    pendingCursorElement = null;
 }
 
 async function addOutline(params?: AddOutlineParams): Promise<void> {
@@ -129,6 +155,12 @@ async function addOutline(params?: AddOutlineParams): Promise<void> {
         entryAcl,
         entryWorkflowStageDetails
     );
+    if (
+        VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM !==
+        editableElement
+    ) {
+        return;
+    }
     peerLock = getPeerLockForField(fieldMetadata);
     if (peerLock) {
         showLockAvatar(editableElement, peerLock);
@@ -142,17 +174,55 @@ async function addOutline(params?: AddOutlineParams): Promise<void> {
     );
 }
 
-const debouncedAddOutline = debounce(addOutline, 50, { trailing: true });
-export const cancelPendingAddOutline = () => debouncedAddOutline.cancel();
-// Remember the last painted hover so a lock change can repaint the same element
-// (see the subscription below) without waiting for the next mouse move.
+const HOVER_LEAVE_GRACE_MS = 200;
+let hoverLeaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const cancelPendingHoverLeave = () => {
+    if (hoverLeaveTimer !== null) {
+        clearTimeout(hoverLeaveTimer);
+        hoverLeaveTimer = null;
+    }
+};
+
+function scheduleHoverLeave(
+    params: Pick<
+        HandleMouseHoverParams,
+        "visualBuilderContainer" | "focusedToolbar"
+    >
+): void {
+    if (hoverLeaveTimer !== null) return;
+    hoverLeaveTimer = setTimeout(() => {
+        hoverLeaveTimer = null;
+        cancelPendingHoverToolbar();
+        hideHoverOutline(params.visualBuilderContainer);
+        if (
+            !VisualBuilder.VisualBuilderGlobalState.value.isFocussed &&
+            params.focusedToolbar
+        ) {
+            removeFieldToolbar(params.focusedToolbar);
+        }
+    }, HOVER_LEAVE_GRACE_MS);
+}
+
+let hoveredSignature = "";
+function getHoverSignature(element: Element, cslpValue: string): string {
+    const rect = element.getBoundingClientRect();
+    return [
+        cslpValue,
+        rect.top + window.scrollY,
+        rect.left + window.scrollX,
+        rect.width,
+        rect.height,
+    ].join("|");
+}
+
 let lastAddOutlineParams: AddOutlineParams | undefined;
 let lastCustomCursor: HTMLDivElement | null = null;
 const showOutline = (params?: AddOutlineParams): Promise<void> | undefined => {
     if (params) {
         lastAddOutlineParams = params;
     }
-    return debouncedAddOutline(params);
+    return addOutline(params);
 };
 
 // Repaint the hover affordance when the lock mirror changes, so a lock acquired
@@ -217,6 +287,8 @@ function showDefaultCursor(): void {
 export function hideHoverOutline(
     visualBuilderContainer: HTMLDivElement | null
 ): void {
+    VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM =
+        null;
     if (!visualBuilderContainer) {
         return;
     }
@@ -300,7 +372,6 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
                 isContentEditable(eventTarget) ||
                 isCollabThread(eventTarget))
         ) {
-            handleCursorPosition(params.event, params.customCursor);
             hideCustomCursor(params.customCursor);
             return;
         }
@@ -308,6 +379,7 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
             eventTarget &&
             (isFieldPathDropdown(eventTarget) || isFieldPathParent(eventTarget))
         ) {
+            cancelPendingHoverLeave();
             if (params.customCursor) {
                 hideCustomCursor(params.customCursor);
             }
@@ -322,11 +394,14 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
                 focusedToolbar: params.focusedToolbar,
                 resizeObserver: params.resizeObserver,
             });
+        } else if (eventTarget?.closest?.(".visual-builder__focused-toolbar")) {
+            cancelPendingHoverLeave();
+        } else {
+            scheduleHoverLeave(params);
         }
+        hoveredSignature = "";
         if (!config?.collab.enable) {
             resetCustomCursor(params.customCursor);
-            // Empty space: drop any peer-lock avatar left over from a prior
-            // field hover so it does not ghost over the blank canvas.
             hideLockAvatar();
         }
         removeAddInstanceButtons({
@@ -334,7 +409,6 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
             visualBuilderContainer: params.visualBuilderContainer,
             overlayWrapper: params.overlayWrapper,
         });
-        handleCursorPosition(params.event, params.customCursor);
         if (config?.collab.enable && config?.collab.isFeedbackMode) {
             showCustomCursor(params.customCursor);
             collabCustomCursor(params.customCursor);
@@ -344,6 +418,7 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
 
     const { editableElement, fieldMetadata } = eventDetails;
     const { content_type_uid, fieldPath } = fieldMetadata;
+    cancelPendingHoverLeave();
 
     if (FieldSchemaMap.hasFieldSchema(content_type_uid, fieldPath)) {
         const fieldSchema = await FieldSchemaMap.getFieldSchema(content_type_uid, fieldPath);
@@ -367,7 +442,6 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
                     );
                 }
                 resetCustomCursor(params.customCursor);
-                handleCursorPosition(params.event, params.customCursor);
             }
             return;
         }
@@ -384,11 +458,34 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
         return;
     }
 
+    const signature = getHoverSignature(editableElement, fieldMetadata.cslpValue);
+    const isSameHoveredElement =
+        VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM ===
+            editableElement && hoveredSignature === signature;
+    hoveredSignature = signature;
+
+    if (isSameHoveredElement) {
+        if (params.customCursor) {
+            lastCustomCursor = params.customCursor;
+            if (config?.collab.enable && config?.collab.isFeedbackMode) {
+                collabCustomCursor(params.customCursor);
+                showCustomCursor(params.customCursor);
+            } else if (config?.collab.enable && !config?.collab.isFeedbackMode) {
+                hideCustomCursor(params.customCursor);
+            } else {
+                showCustomCursor(params.customCursor);
+            }
+        }
+        return;
+    }
+
+    VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM =
+        editableElement;
+
     if (params.customCursor) {
         lastCustomCursor = params.customCursor;
         if (config?.collab.enable && config?.collab.isFeedbackMode) {
             collabCustomCursor(params.customCursor);
-            handleCursorPosition(params.event, params.customCursor);
             showCustomCursor(params.customCursor);
             return;
         } else if (config?.collab.enable && !config?.collab.isFeedbackMode) {
@@ -396,17 +493,12 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
             return;
         }
 
-        if (
-            VisualBuilder.VisualBuilderGlobalState.value
-                .previousHoveredTargetDOM !== editableElement
-        ) {
-            resetCustomCursor(params.customCursor);
-            removeAddInstanceButtons({
-                eventTarget: params.event.target,
-                visualBuilderContainer: params.visualBuilderContainer,
-                overlayWrapper: params.overlayWrapper,
-            });
-        }
+        resetCustomCursor(params.customCursor);
+        removeAddInstanceButtons({
+            eventTarget: params.event.target,
+            visualBuilderContainer: params.visualBuilderContainer,
+            overlayWrapper: params.overlayWrapper,
+        });
 
         if (!FieldSchemaMap.hasFieldSchema(content_type_uid, fieldPath)) {
             generateCustomCursor({
@@ -415,19 +507,11 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
             });
         }
 
-        // only re-generate cursor when moving onto a new element — avoids
-        // firing fetchEntryPermissionsAndStageDetails on every 10ms tick
-        if (
-            VisualBuilder.VisualBuilderGlobalState.value
-                .previousHoveredTargetDOM !== editableElement
-        ) {
-            generateCursor({
-                eventDetails,
-                customCursor: params.customCursor,
-            });
-        }
+        generateCursor({
+            eventDetails,
+            customCursor: params.customCursor,
+        });
 
-        handleCursorPosition(params.event, params.customCursor);
         showCustomCursor(params.customCursor);
     }
 
@@ -442,8 +526,8 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
             fieldPath,
             fieldMetadata,
         });
-        const isFocussed= VisualBuilder.VisualBuilderGlobalState.value.isFocussed;
-        if(!isFocussed) {
+        const isFocussed = VisualBuilder.VisualBuilderGlobalState.value.isFocussed;
+        if (!isFocussed) {
             showHoverToolbar({
                 event: params.event,
                 overlayWrapper: params.overlayWrapper,
@@ -451,22 +535,11 @@ const throttledMouseHover = throttle(async (params: HandleMouseHoverParams) => {
                 previousSelectedEditableDOM:
                     VisualBuilder.VisualBuilderGlobalState.value
                         .previousSelectedEditableDOM,
-                    focusedToolbar: params.focusedToolbar,
-                    resizeObserver: params.resizeObserver,
-                }
-            );
+                focusedToolbar: params.focusedToolbar,
+                resizeObserver: params.resizeObserver,
+            });
         }
     }
-
-    if (
-        VisualBuilder.VisualBuilderGlobalState.value
-            .previousHoveredTargetDOM === editableElement
-    ) {
-        return;
-    }
-
-    VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM =
-        editableElement;
 }, 10);
 
 async function generateCursor({
@@ -477,6 +550,7 @@ async function generateCursor({
     customCursor: HTMLDivElement | null;
 }) {
     if (!customCursor) return;
+    const signatureAtStart = hoveredSignature;
     const { fieldMetadata } = eventDetails;
     const fieldSchema = await FieldSchemaMap.getFieldSchema(
         fieldMetadata.content_type_uid,
@@ -493,6 +567,7 @@ async function generateCursor({
             variantUid: fieldMetadata.variant,
             fieldPathWithIndex: fieldMetadata.fieldPathWithIndex,
         });
+    if (!signatureAtStart || hoveredSignature !== signatureAtStart) return;
     const { isDisabled: fieldDisabled } = isFieldDisabled(
         fieldSchema,
         eventDetails,
@@ -512,8 +587,14 @@ async function generateCursor({
 
 const handleMouseHover = async (
     params: HandleMouseHoverParams
-): Promise<void> => await throttledMouseHover(params);
+): Promise<void> => {
+    scheduleCursorPosition(params.event, params.customCursor);
+    await throttledMouseHover(params);
+};
 
-export const cancelPendingMouseHover = () => throttledMouseHover.cancel();
+export const cancelPendingMouseHover = () => {
+    cancelScheduledCursorPosition();
+    throttledMouseHover.cancel();
+};
 
 export default handleMouseHover;

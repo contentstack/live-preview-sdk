@@ -33,21 +33,21 @@ const tooltipBaseStyle = `
     }
 `;
 
-export function visualBuilderStyles() {
+function createVisualBuilderStyles() {
     return {
         "visual-builder__container": css`
-            --outline-transition: all 0.15s ease-in;
+            --outline-transition: none;
             font-family: "Inter", sans-serif;
         `,
         "visual-builder__cursor": css`
             visibility: hidden;
             height: 0;
+            position: fixed;
+            top: 0;
+            left: 0;
 
             &.visible {
                 visibility: visible;
-                position: fixed;
-                top: 0;
-                left: 0;
                 z-index: 2147483647 !important;
 
                 color: #fff;
@@ -978,6 +978,16 @@ export function visualBuilderStyles() {
             font-weight: 400;
         `,
     };
+}
+
+let cachedVisualBuilderStyles: ReturnType<typeof createVisualBuilderStyles> | null =
+    null;
+
+export function visualBuilderStyles() {
+    if (!cachedVisualBuilderStyles || !document.getElementById("_goober")) {
+        cachedVisualBuilderStyles = createVisualBuilderStyles();
+    }
+    return cachedVisualBuilderStyles;
 }
 
 export const VisualBuilderGlobalStyles = `

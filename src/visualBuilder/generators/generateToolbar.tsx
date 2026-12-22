@@ -14,6 +14,28 @@ import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types
 import visualBuilderPostMessage from "../utils/visualBuilderPostMessage";
 import { fetchEntryPermissionsAndStageDetails } from "../utils/fetchEntryPermissionsAndStageDetails";
 
+const mountedToolbarFragments = new WeakMap<Element, DocumentFragment[]>();
+
+function mountToolbarFragment(
+    toolbar: Element,
+    vnode: React.JSX.Element,
+    useAppend = false
+): void {
+    const fragment = document.createDocumentFragment();
+    render(vnode, fragment);
+    if (useAppend) {
+        toolbar.append(fragment);
+    } else {
+        toolbar.appendChild(fragment);
+    }
+    const fragments = mountedToolbarFragments.get(toolbar);
+    if (fragments) {
+        fragments.push(fragment);
+    } else {
+        mountedToolbarFragments.set(toolbar, [fragment]);
+    }
+}
+
 export function appendFocusedToolbar(
     eventDetails: VisualBuilderCslpEventDetails,
     focusedToolbarElement: HTMLDivElement,
@@ -60,8 +82,8 @@ export async function appendFieldToolbar(
     // already appended while fetchEntryPermissionsAndStageDetails was in-flight.
     if (focusedToolbarElement.querySelector(toolbarSelector) && !isHover)
         return;
-    const wrapper = document.createDocumentFragment();
-    render(
+    mountToolbarFragment(
+        focusedToolbarElement,
         <FieldToolbarComponent
             eventDetails={eventDetails}
             hideOverlay={hideOverlay}
@@ -70,9 +92,8 @@ export async function appendFieldToolbar(
             entryWorkflowStageDetails={entryWorkflowStageDetails}
             resolvedVariantPermissions={resolvedVariantPermissions}
         />,
-        wrapper
+        true
     );
-    focusedToolbarElement.append(wrapper);
 }
 
 export function appendFieldPathDropdown(
@@ -136,8 +157,8 @@ export function appendFieldPathDropdown(
 
     const parentPaths = collectParentCSLPPaths(targetElement, 2);
 
-    const wrapper = document.createDocumentFragment();
-    render(
+    mountToolbarFragment(
+        focusedToolbarElement,
         <FieldLabelWrapperComponent
             fieldMetadata={fieldMetadata}
             eventDetails={eventDetails}
@@ -148,11 +169,8 @@ export function appendFieldPathDropdown(
                 ) as HTMLElement | null;
                 return parentElement;
             }}
-        />,
-        wrapper
+        />
     );
-
-    focusedToolbarElement.appendChild(wrapper);
 }
 
 function collectParentCSLPPaths(
@@ -180,6 +198,13 @@ function collectParentCSLPPaths(
 }
 
 export function removeFieldToolbar(toolbar: Element) {
+    const fragments = mountedToolbarFragments.get(toolbar);
+    if (fragments) {
+        fragments.forEach((fragment) => {
+            render(null, fragment);
+        });
+        mountedToolbarFragments.delete(toolbar);
+    }
     toolbar.innerHTML = "";
     const toolbarEvents = [
         VisualBuilderPostMessageEvents.DELETE_INSTANCE,

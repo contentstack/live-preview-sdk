@@ -117,6 +117,7 @@ vi.mock("../../utils/collabUtils", () => ({
 vi.mock("uuid", () => ({ v4: vi.fn().mockReturnValue("test-uuid") }));
 
 vi.mock("../../utils/fetchEntryPermissionsAndStageDetails", () => ({
+    clearEntryPermissionsAndStageCache: vi.fn(),
     fetchEntryPermissionsAndStageDetails: vi.fn().mockResolvedValue({
         acl: { update: { create: true, read: true, update: true, delete: true, publish: true } },
         workflowStage: { stage: undefined, permissions: { entry: { update: true } } },
@@ -132,6 +133,9 @@ const { getCsDataOfElement } = await import("../../utils/getCsDataOfElement");
 const { addFocusOverlay } = await import("../../generators/generateOverlay");
 const { handleIndividualFields } = await import("../../utils/handleIndividualFields");
 const { isCustomFieldMultipleInstance } = await import("../../utils/isCustomFieldMultipleInstance");
+const { isFieldDisabled } = await import("../../utils/isFieldDisabled");
+const { clearEntryPermissionsAndStageCache, fetchEntryPermissionsAndStageDetails } =
+    await import("../../utils/fetchEntryPermissionsAndStageDetails");
 const { generateThread, toggleCollabPopup } = await import("../../generators/generateThread");
 
 function makeEditableElement(): HTMLElement {
@@ -231,6 +235,129 @@ describe("handleBuilderInteraction — custom field multiple instance suppressio
 
         expect(isCustomFieldMultipleInstance).not.toHaveBeenCalled();
         expect(addFocusOverlay).toHaveBeenCalled();
+    });
+
+    it("drops cached permissions before reading them for the clicked field", async () => {
+        vi.mocked(isCustomFieldMultipleInstance).mockReturnValue(false);
+        vi.mocked(getCsDataOfElement).mockReturnValue(makeEventDetails(editableElement) as any);
+
+        await handleBuilderInteraction(makeParams(editableElement));
+
+        const [clearedAt] = vi.mocked(clearEntryPermissionsAndStageCache).mock.invocationCallOrder;
+        const [fetchedAt] = vi.mocked(fetchEntryPermissionsAndStageDetails).mock.invocationCallOrder;
+        expect(clearedAt).toBeLessThan(fetchedAt);
+    });
+});
+
+describe("handleBuilderInteraction — focus dropped before the lookups finish", () => {
+    let editableElement: HTMLElement;
+    let resolvePermissions: () => void;
+
+    const permissions = {
+        acl: { update: true },
+        workflowStage: { permissions: { entry: { update: true } } },
+        resolvedVariantPermissions: { update: true },
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        document.body.innerHTML = "";
+        editableElement = makeEditableElement();
+        const state = VisualBuilder.VisualBuilderGlobalState.value;
+        state.previousSelectedEditableDOM = null;
+        state.focusElementObserver = null;
+        state.isFocussed = false;
+        vi.mocked(FieldSchemaMap.hasFieldSchema).mockReturnValue(true);
+        vi.mocked(isCustomFieldMultipleInstance).mockReturnValue(false);
+        vi.mocked(getCsDataOfElement).mockReturnValue(makeEventDetails(editableElement) as any);
+        vi.mocked(fetchEntryPermissionsAndStageDetails).mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolvePermissions = () => resolve(permissions as any);
+                })
+        );
+    });
+
+    function startClick() {
+        const pending = handleBuilderInteraction(makeParams(editableElement));
+        const lookedUp = vi.waitFor(() =>
+            expect(fetchEntryPermissionsAndStageDetails).toHaveBeenCalled()
+        );
+        return { pending, lookedUp };
+    }
+
+    function expectNoLateWork() {
+        expect(addFocusOverlay).toHaveBeenCalledTimes(1);
+        expect(handleIndividualFields).not.toHaveBeenCalled();
+        expect(mockPostMessageSend).not.toHaveBeenCalledWith(
+            "FOCUS_FIELD",
+            expect.anything()
+        );
+        expect(
+            VisualBuilder.VisualBuilderGlobalState.value.focusElementObserver
+        ).toBeNull();
+    }
+
+    it("does not bring the overlay back on a disabled field that was dismissed", async () => {
+        vi.mocked(isFieldDisabled).mockReturnValueOnce({ isDisabled: true, reason: "" } as any);
+        const { pending, lookedUp } = startClick();
+        await lookedUp;
+
+        VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM = null;
+        resolvePermissions();
+        await pending;
+
+        expectNoLateWork();
+    });
+
+    it("leaves the newer field focused when another field was clicked meanwhile", async () => {
+        const { pending, lookedUp } = startClick();
+        await lookedUp;
+
+        const otherElement = makeEditableElement();
+        vi.mocked(getCsDataOfElement).mockReturnValue(makeEventDetails(otherElement) as any);
+        await handleBuilderInteraction(makeParams(otherElement));
+        resolvePermissions();
+        await pending;
+
+        expect(handleIndividualFields).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(handleIndividualFields).mock.calls[0][0].editableElement).toBe(otherElement);
+        expect(mockPostMessageSend.mock.calls.filter(([event]) => event === "FOCUS_FIELD")).toHaveLength(1);
+    });
+
+    it("sets the field up once when it is dismissed and clicked again", async () => {
+        const { pending, lookedUp } = startClick();
+        await lookedUp;
+
+        VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM = null;
+        await handleBuilderInteraction(makeParams(editableElement));
+        resolvePermissions();
+        await pending;
+
+        expect(handleIndividualFields).toHaveBeenCalledTimes(1);
+    });
+
+    it("still sets the field up when the page re-rendered its element", async () => {
+        const { pending, lookedUp } = startClick();
+        await lookedUp;
+
+        VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM = makeEditableElement();
+        resolvePermissions();
+        await pending;
+
+        expect(handleIndividualFields).toHaveBeenCalledTimes(1);
+    });
+
+    it("tells the inline editor setup whether the field is still focused", async () => {
+        const { pending, lookedUp } = startClick();
+        await lookedUp;
+        resolvePermissions();
+        await pending;
+
+        const { isStillFocused } = vi.mocked(handleIndividualFields).mock.calls[0][1];
+        expect(isStillFocused?.()).toBe(true);
+        VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM = null;
+        expect(isStillFocused?.()).toBe(false);
     });
 });
 

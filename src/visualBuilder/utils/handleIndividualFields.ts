@@ -16,6 +16,7 @@ import {
 } from "./multipleElementAddButton";
 import { isFieldMultiple } from "./isFieldMultiple";
 import { handleInlineEditableField } from "./handleInlineEditableField";
+import { cleanupInlineInputHandler } from "./enableInlineEditing";
 import { FieldDataType, VisualBuilderEditContext } from "./types/index.types";
 import { isCustomFieldMultipleInstance } from "./isCustomFieldMultipleInstance";
 import { pasteAsPlainText } from "./pasteAsPlainText";
@@ -66,6 +67,9 @@ export async function handleIndividualFields(
         locale,
         ...(variant ? { variantUid: variant } : {}),
     });
+    if (elements.isStillFocused && !elements.isStillFocused()) {
+        return;
+    }
     const disabled =
         isFieldDisabled(
             fieldSchema,
@@ -159,6 +163,7 @@ export function cleanIndividualFieldResidual(elements: {
             "paste",
             pasteAsPlainText
         );
+        cleanupInlineInputHandler(previousSelectedEditableDOM);
         // Note - this happens in two places, 1. hideOverlay and 2. here
         // TODO maybe see all usages of both functions and try to do it in one place
         elements.resizeObserver.unobserve(previousSelectedEditableDOM);

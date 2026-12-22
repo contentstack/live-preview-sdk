@@ -102,7 +102,8 @@ function VisualBuilderComponent(props: VisualBuilderProps): JSX.Element | null {
                     visualBuilderStyles()["visual-builder__hover-outline"],
                     visualBuilderStyles()[
                         "visual-builder__hover-outline--unclickable"
-                    ]
+                    ],
+                    visualBuilderStyles()["visual-builder__hover-outline--hidden"]
                 )}
                 data-testid="visual-builder__hover-outline"
             ></div>

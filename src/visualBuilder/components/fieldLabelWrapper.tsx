@@ -17,6 +17,11 @@ import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types
 import { ContentTypeIcon } from "./icons";
 import { ToolbarTooltip } from "./Tooltip";
 import { fetchEntryPermissionsAndStageDetails } from "../utils/fetchEntryPermissionsAndStageDetails";
+import {
+    getContentTypeName,
+    getFieldDisplayNames,
+    getReferenceParentMap,
+} from "../utils/fieldLabelCaches";
 import { VariantIndicator } from "./VariantIndicator";
 import { handleRevalidateFieldData } from "../eventManager/useRevalidateFieldDataPostMessageEvent";
 import { RESULT_TYPES } from "../utils/constants";
@@ -26,51 +31,6 @@ import {
     peerLockMessage,
 } from "../utils/fieldLockIndicator";
 import { subscribeEntryFieldLockInfo } from "../utils/fieldLockStore";
-
-interface ReferenceParentMap {
-    [entryUid: string]: {
-        contentTypeUid: string;
-        contentTypeTitle: string;
-        referenceFieldName: string;
-    }[]
-}
-
-async function getFieldDisplayNames(fieldMetadata: CslpData[]) {
-    const result = await visualBuilderPostMessage?.send<{
-        [k: string]: string;
-    }>(VisualBuilderPostMessageEvents.GET_FIELD_DISPLAY_NAMES, fieldMetadata);
-    return result;
-}
-
-async function getContentTypeName(contentTypeUid: string) {
-    try {
-        const result = await visualBuilderPostMessage?.send<{
-            contentTypeName: string;
-        }>(VisualBuilderPostMessageEvents.GET_CONTENT_TYPE_NAME, {
-            content_type_uid: contentTypeUid,
-        });
-        return result?.contentTypeName;
-    } catch(e) {
-        console.warn("[getFieldLabelWrapper] Error getting content type name", e);
-        return "";
-    }
-}
-
-// Naming the hovered entry lets the editor answer without building the whole
-// map, e.g. at once for the page entry. Older editors ignore the payload.
-async function getReferenceParentMap(fieldMetadata: CslpData) {
-    try {
-        const result = await visualBuilderPostMessage?.send<ReferenceParentMap>(VisualBuilderPostMessageEvents.REFERENCE_MAP, {
-            entry_uid: fieldMetadata.entry_uid,
-            content_type_uid: fieldMetadata.content_type_uid,
-            locale: fieldMetadata.locale,
-        }) ?? {};
-        return result;
-    } catch(e) {
-        console.warn("[getFieldLabelWrapper] Error getting reference parent map", e);
-        return {};
-    }
-}
 
 interface FieldLabelWrapperProps {
     fieldMetadata: CslpData;
@@ -459,9 +419,7 @@ function FieldLabelWrapperComponent(
             if (displayNames) {
                 setDisplayNames(displayNames);
             }
-            if (Object.keys(displayNames || {})?.length === allPaths.length) {
-                setDataLoading(false);
-            }
+            setDataLoading(false);
         };
 
         try {
