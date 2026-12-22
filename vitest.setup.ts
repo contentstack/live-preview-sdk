@@ -16,6 +16,7 @@ vi.mock("./src/visualBuilder/utils/getEntryPermissionsCached", () => ({
 vi.mock(
     "./src/visualBuilder/utils/fetchEntryPermissionsAndStageDetails",
     () => ({
+        clearEntryPermissionsAndStageCache: vi.fn(),
         fetchEntryPermissionsAndStageDetails: vi.fn().mockResolvedValue({
             acl: {
                 create: true,

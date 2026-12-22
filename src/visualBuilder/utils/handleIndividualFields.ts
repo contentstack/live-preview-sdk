@@ -67,6 +67,9 @@ export async function handleIndividualFields(
         locale,
         ...(variant ? { variantUid: variant } : {}),
     });
+    if (elements.isStillFocused && !elements.isStillFocused()) {
+        return;
+    }
     const disabled =
         isFieldDisabled(
             fieldSchema,

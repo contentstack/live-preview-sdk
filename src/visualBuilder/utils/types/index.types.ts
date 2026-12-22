@@ -62,4 +62,5 @@ export interface VisualBuilderEditContext {
     visualBuilderContainer: HTMLDivElement;
     resizeObserver: ResizeObserver;
     lastEditedField: Element | null;
+    isStillFocused?: () => boolean;
 }

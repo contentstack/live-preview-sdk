@@ -213,6 +213,24 @@ describe("handleIndividualFields", () => {
         expect(handleAddButtonsForMultiple).toHaveBeenCalled();
     });
 
+    it("leaves the page alone when the field was dismissed during the lookups", async () => {
+        (FieldSchemaMap.getFieldSchema as Mock).mockResolvedValue({
+            data_type: "text",
+            multiple: true,
+        });
+        (getFieldData as Mock).mockResolvedValue(["data1"]);
+        (getFieldType as Mock).mockReturnValue(FieldDataType.SINGLELINE);
+        (isFieldDisabled as Mock).mockReturnValue({ isDisabled: false });
+
+        await handleIndividualFields(eventDetails, {
+            ...elements,
+            isStillFocused: () => false,
+        });
+
+        expect(handleAddButtonsForMultiple).not.toHaveBeenCalled();
+        expect(eventDetails.editableElement.attributes).toHaveLength(0);
+    });
+
     it("should handle inline editing for supported fields", async () => {
         const fieldSchema = {
             data_type: FieldDataType.SINGLELINE,

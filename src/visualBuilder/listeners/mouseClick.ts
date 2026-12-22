@@ -11,6 +11,7 @@ import { isValidCslp } from "../../cslp";
 import { extractDetailsFromCslp } from "../../cslp/cslpdata";
 
 import { appendFocusedToolbar } from "../generators/generateToolbar";
+import { hideCustomCursor, hideHoverOutline } from "./mouseHover";
 
 import { addFocusOverlay, hideOverlay } from "../generators/generateOverlay";
 
@@ -38,7 +39,10 @@ import { toggleCollabPopup } from "../generators/generateThread";
 import { fixSvgXPath } from "../utils/collabUtils";
 import { v4 as uuidV4 } from "uuid";
 import { CslpData } from "../../cslp/types/cslp.types";
-import { fetchEntryPermissionsAndStageDetails } from "../utils/fetchEntryPermissionsAndStageDetails";
+import {
+    clearEntryPermissionsAndStageCache,
+    fetchEntryPermissionsAndStageDetails,
+} from "../utils/fetchEntryPermissionsAndStageDetails";
 import { isCustomFieldMultipleInstance } from "../utils/isCustomFieldMultipleInstance";
 import { getParentCslp, getWholeFieldElement } from "../utils/getWholeFieldElement";
 
@@ -87,6 +91,8 @@ export function addFocusedToolbar(params: AddFocusedToolbarParams): void {
         params.options
     );
 }
+
+let latestFocusId = 0;
 
 export async function handleBuilderInteraction(
     params: HandleBuilderInteractionParams
@@ -243,7 +249,13 @@ export async function handleBuilderInteraction(
         }
     }
 
-    const variantStatus = await getFieldVariantStatus(fieldMetadata);
+    const hasVariantContext = Boolean(
+        fieldMetadata.variant ||
+            VisualBuilder.VisualBuilderGlobalState.value.variant
+    );
+    const variantStatus = hasVariantContext
+        ? await getFieldVariantStatus(fieldMetadata)
+        : undefined;
     const isVariant = variantStatus
         ? Object.values(variantStatus).some((value) => value === true)
         : false;
@@ -271,6 +283,12 @@ export async function handleBuilderInteraction(
 
     VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM =
         editableElement;
+    const focusId = ++latestFocusId;
+    const isStillFocused = () =>
+        focusId === latestFocusId &&
+        VisualBuilder.VisualBuilderGlobalState.value
+            .previousSelectedEditableDOM !== null;
+    clearEntryPermissionsAndStageCache();
 
     // Add overlay and focused toolbar
     addOverlayAndToolbar(params, eventDetails, editableElement, isVariant);
@@ -285,8 +303,12 @@ export async function handleBuilderInteraction(
         eventDetails,
         fieldMetadata,
         editableElement,
-        previousSelectedElement
+        previousSelectedElement,
+        isStillFocused
     );
+    if (!isStillFocused()) {
+        return;
+    }
 
     // Observe changes to the editable element
     observeEditableElementChanges(params, editableElement);
@@ -376,6 +398,13 @@ function addOverlayAndToolbar(
     isVariant: boolean
 ) {
     VisualBuilder.VisualBuilderGlobalState.value.isFocussed = true;
+    hideHoverOutline(params.visualBuilderContainer);
+    const customCursor = document.querySelector<HTMLDivElement>(
+        ".visual-builder__cursor"
+    );
+    if (customCursor) {
+        hideCustomCursor(customCursor);
+    }
     addOverlay({
         overlayWrapper: params.overlayWrapper,
         resizeObserver: params.resizeObserver,
@@ -401,7 +430,8 @@ async function handleFieldSchemaAndIndividualFields(
     eventDetails: any,
     fieldMetadata: CslpData,
     editableElement: Element,
-    previousSelectedElement: Element | null
+    previousSelectedElement: Element | null,
+    isStillFocused: () => boolean
 ) {
     const {
         content_type_uid,
@@ -423,6 +453,9 @@ async function handleFieldSchemaAndIndividualFields(
             variantUid,
             fieldPathWithIndex,
         });
+    if (!isStillFocused()) {
+        return;
+    }
 
     if (fieldSchema) {
         const { isDisabled } = isFieldDisabled(
@@ -450,6 +483,7 @@ async function handleFieldSchemaAndIndividualFields(
         visualBuilderContainer: params.visualBuilderContainer!,
         resizeObserver: params.resizeObserver,
         lastEditedField: previousSelectedElement,
+        isStillFocused,
     });
 }
 function observeEditableElementChanges(
