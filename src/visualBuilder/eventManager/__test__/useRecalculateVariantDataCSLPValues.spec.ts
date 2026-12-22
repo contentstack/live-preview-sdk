@@ -70,7 +70,11 @@ describe("requestDiscussionHighlights via the CSLP mutation observer", () => {
     function fireMutation() {
         updateVariantClasses();
         expect(observerCallbacks).toHaveLength(1);
-        observerCallbacks[0]([attributeMutation], {} as MutationObserver);
+        const target = document.querySelector("[data-cslp]")!;
+        observerCallbacks[0](
+            [{ ...attributeMutation, target }],
+            {} as MutationObserver
+        );
     }
 
     it("requests discussion highlights when a data-cslp attribute changes", () => {

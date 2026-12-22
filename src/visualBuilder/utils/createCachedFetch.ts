@@ -39,6 +39,7 @@ export function createCachedFetch<TArgs extends any[], TResult>(
 
         const promise = fetchFn(...args)
             .then((data) => {
+                if (pendingPromises.get(uid) !== promise) return data;
                 if (!shouldCache || shouldCache(data)) {
                     cache.set(uid, {
                         value: data,
@@ -49,7 +50,9 @@ export function createCachedFetch<TArgs extends any[], TResult>(
                 return data;
             })
             .catch((error) => {
-                pendingPromises.delete(uid);
+                if (pendingPromises.get(uid) === promise) {
+                    pendingPromises.delete(uid);
+                }
                 throw error;
             });
 

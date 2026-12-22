@@ -2,7 +2,7 @@ import { VisualBuilder } from "..";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp";
 import { FieldSchemaMap } from "../utils/fieldSchemaMap";
 import { clearEntryPermissionsAndStageCache } from "../utils/fetchEntryPermissionsAndStageDetails";
-import { clearFieldLabelCaches } from "../components/fieldLabelWrapper";
+import { clearFieldLabelCaches } from "../utils/fieldLabelCaches";
 import { hideFocusOverlay } from "../generators/generateOverlay";
 import { handleBuilderInteraction } from "../listeners/mouseClick";
 

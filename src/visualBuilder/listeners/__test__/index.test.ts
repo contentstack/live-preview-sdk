@@ -13,7 +13,7 @@ vi.mock("../mouseHover", () => ({
     default: vi.fn(),
     cancelPendingMouseHover: vi.fn(),
     cancelPendingHoverToolbar: vi.fn(),
-    cancelPendingAddOutline: vi.fn(),
+    cancelPendingHoverLeave: vi.fn(),
     hideCustomCursor: vi.fn(),
     hideHoverOutline: vi.fn(),
     showCustomCursor: vi.fn(),
@@ -84,7 +84,7 @@ describe("mouseleave handler changes", () => {
 
         expect(mouseHoverModule.cancelPendingMouseHover).toHaveBeenCalled();
         expect(mouseHoverModule.cancelPendingHoverToolbar).toHaveBeenCalled();
-        expect(mouseHoverModule.cancelPendingAddOutline).toHaveBeenCalled();
+        expect(mouseHoverModule.cancelPendingHoverLeave).toHaveBeenCalled();
     });
 
     test("should remove field toolbar on mouseleave when not focused", () => {

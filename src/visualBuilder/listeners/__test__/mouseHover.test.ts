@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import handleMouseHover from "../mouseHover";
 import { VisualBuilder } from "../../index";
 import * as fetchEntryPermissionsModule from "../../utils/fetchEntryPermissionsAndStageDetails";
@@ -11,7 +11,9 @@ import {
 vi.mock("lodash-es", async () => ({
     ...(await import("lodash-es")),
     throttle: vi.fn((fn) => fn),
-    debounce: vi.fn((fn) => fn),
+    debounce: vi.fn((fn) =>
+        Object.assign((...args: unknown[]) => fn(...args), { cancel: vi.fn() }),
+    ),
 }));
 
 vi.mock("../../utils/fetchEntryPermissionsAndStageDetails", () => ({
@@ -48,6 +50,7 @@ vi.mock("../../utils/multipleElementAddButton", () => ({
 
 vi.mock("../../generators/generateToolbar", () => ({
     appendFieldPathDropdown: vi.fn(),
+    removeFieldToolbar: vi.fn(),
 }));
 
 vi.mock("../../index", () => ({
@@ -97,6 +100,7 @@ const mockedFetchEntryPermissions = vi.mocked(
 );
 const { addHoverOutline } = await import("../../generators/generateHoverOutline");
 const { generateCustomCursor } = await import("../../generators/generateCustomCursor");
+const { removeFieldToolbar } = await import("../../generators/generateToolbar");
 const { isCustomFieldMultipleInstance } = await import("../../utils/isCustomFieldMultipleInstance");
 
 function makeElement(): HTMLElement {
@@ -350,5 +354,169 @@ describe("mouseHover — lock change while hovering", () => {
                 expect.objectContaining({ fieldDisabled: true }),
             ),
         );
+    });
+});
+
+describe("mouseHover — outline stays in sync with the hovered field", () => {
+    let first: HTMLElement;
+    let second: HTMLElement;
+    let customCursor: HTMLDivElement;
+    const PERMISSIONS_DELAY_MS = 50;
+
+    const hoverField = (element: HTMLElement, cslpValue?: string) => {
+        mockedGetCsDataOfElement.mockReturnValue(
+            makeEventDetails(element, cslpValue) as any,
+        );
+        return handleMouseHover(makeParams(element, customCursor));
+    };
+    const hoverTarget = (target: Element) => {
+        mockedGetCsDataOfElement.mockReturnValue(undefined);
+        const params = makeParams(first, customCursor);
+        Object.defineProperty(params.event, "target", { value: target });
+        return handleMouseHover(params);
+    };
+    const delayPermissions = () =>
+        mockedFetchEntryPermissions.mockImplementation(
+            () =>
+                new Promise((resolve) =>
+                    setTimeout(() => resolve({} as any), PERMISSIONS_DELAY_MS),
+                ),
+        );
+    const outlinedElements = () =>
+        vi.mocked(addHoverOutline).mock.calls.map(([element]) => element);
+
+    beforeEach(async () => {
+        vi.useFakeTimers();
+        document.body.innerHTML = "";
+        first = makeElement();
+        second = makeElement();
+        customCursor = document.createElement("div");
+        VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM = null;
+        VisualBuilder.VisualBuilderGlobalState.value.previousSelectedEditableDOM = null;
+        VisualBuilder.VisualBuilderGlobalState.value.isFocussed = false;
+        vi.mocked(FieldSchemaMap.hasFieldSchema).mockReturnValue(true);
+        vi.mocked(isCustomFieldMultipleInstance).mockReturnValue(false);
+        clearAllEntryFieldLockInfo();
+        vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+        vi.runAllTimers();
+        vi.useRealTimers();
+    });
+
+    it("does not repaint the previous field when its permissions arrive late", async () => {
+        delayPermissions();
+        await hoverField(first);
+        await vi.advanceTimersByTimeAsync(PERMISSIONS_DELAY_MS / 2);
+        await hoverField(second);
+        await vi.advanceTimersByTimeAsync(PERMISSIONS_DELAY_MS * 2);
+
+        expect(outlinedElements()).toEqual([first, second, second]);
+    });
+
+    it("keeps the empty cursor when permissions arrive after the pointer left the field", async () => {
+        delayPermissions();
+        await hoverField(first);
+        await hoverTarget(document.body);
+        await vi.advanceTimersByTimeAsync(PERMISSIONS_DELAY_MS * 2);
+
+        expect(generateCustomCursor).toHaveBeenLastCalledWith(
+            expect.objectContaining({ fieldType: "empty" }),
+        );
+    });
+
+    it("keeps the current field's cursor when the previous field's permissions arrive last", async () => {
+        const responses: Array<() => void> = [];
+        mockedFetchEntryPermissions.mockImplementation(
+            () => new Promise((resolve) => responses.push(() => resolve({} as any))),
+        );
+        await hoverField(first);
+        await vi.advanceTimersByTimeAsync(0);
+        const firstFieldResponses = responses.splice(0);
+        await hoverField(second, "all_fields.entry1.en-us.price");
+        await vi.advanceTimersByTimeAsync(0);
+        responses.forEach((respond) => respond());
+        await vi.advanceTimersByTimeAsync(0);
+        vi.mocked(generateCustomCursor).mockClear();
+        firstFieldResponses.forEach((respond) => respond());
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(generateCustomCursor).not.toHaveBeenCalled();
+    });
+
+    it("does not repaint once the hover was cleared while permissions were loading", async () => {
+        delayPermissions();
+        await hoverField(first);
+        VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM = null;
+        await vi.advanceTimersByTimeAsync(PERMISSIONS_DELAY_MS * 2);
+
+        expect(outlinedElements()).toEqual([first]);
+    });
+
+    it("moves the outline when the hovered field changes position or size", async () => {
+        await hoverField(first);
+        await vi.advanceTimersByTimeAsync(0);
+        vi.mocked(addHoverOutline).mockClear();
+
+        vi.spyOn(first, "getBoundingClientRect").mockReturnValue(
+            new DOMRect(0, 40, 200, 80),
+        );
+        await hoverField(first);
+
+        expect(outlinedElements()).toContain(first);
+    });
+
+    it("treats a rewritten data-cslp on the same element as a new field", async () => {
+        await hoverField(first);
+        await vi.advanceTimersByTimeAsync(0);
+        vi.mocked(addHoverOutline).mockClear();
+
+        await hoverField(first, "all_fields.entry1.en-us.price");
+
+        expect(outlinedElements()).toContain(first);
+    });
+
+    it("clears the hover shortly after the pointer rests on empty space", async () => {
+        await hoverField(first);
+        await hoverTarget(document.body);
+
+        await vi.advanceTimersByTimeAsync(100);
+        expect(removeFieldToolbar).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(200);
+        expect(removeFieldToolbar).toHaveBeenCalledTimes(1);
+        expect(
+            VisualBuilder.VisualBuilderGlobalState.value.previousHoveredTargetDOM,
+        ).toBeNull();
+    });
+
+    it("keeps the label when the pointer crosses the gap and lands inside it", async () => {
+        const toolbar = document.createElement("div");
+        toolbar.className = "visual-builder__focused-toolbar";
+        const labelText = document.createElement("span");
+        toolbar.appendChild(labelText);
+        document.body.appendChild(toolbar);
+
+        await hoverField(first);
+        await hoverTarget(document.body);
+        await vi.advanceTimersByTimeAsync(100);
+        await hoverTarget(labelText);
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(removeFieldToolbar).not.toHaveBeenCalled();
+    });
+
+    it("restores the field cursor when the pointer returns within the grace period", async () => {
+        await hoverField(first);
+        await hoverTarget(document.body);
+        await vi.advanceTimersByTimeAsync(50);
+        await hoverField(first);
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(generateCustomCursor).toHaveBeenLastCalledWith(
+            expect.objectContaining({ fieldType: "singleline" }),
+        );
+        expect(removeFieldToolbar).not.toHaveBeenCalled();
     });
 });

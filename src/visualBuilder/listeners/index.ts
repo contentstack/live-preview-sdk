@@ -2,7 +2,7 @@ import { VisualBuilder } from "..";
 import { removeFieldToolbar } from "../generators/generateToolbar";
 import handleBuilderInteraction from "./mouseClick";
 import handleMouseHover, {
-    cancelPendingAddOutline,
+    cancelPendingHoverLeave,
     cancelPendingHoverToolbar,
     cancelPendingMouseHover,
     hideCustomCursor,
@@ -46,7 +46,7 @@ const eventHandlers = {
     mouseleave: (params: AddEventListenersParams) => () => {
         cancelPendingMouseHover();
         cancelPendingHoverToolbar();
-        cancelPendingAddOutline();
+        cancelPendingHoverLeave();
         
         hideCustomCursor(params.customCursor);
         hideHoverOutline(params.visualBuilderContainer);

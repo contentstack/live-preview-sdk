@@ -5,7 +5,7 @@ import { ignoreMissingListener } from "../utils/postMessageErrors";
 import { VisualBuilderPostMessageEvents } from "../utils/types/postMessage.types";
 import { FieldSchemaMap } from "../utils/fieldSchemaMap";
 import { clearEntryPermissionsAndStageCache } from "../utils/fetchEntryPermissionsAndStageDetails";
-import { clearFieldLabelCaches } from "../components/fieldLabelWrapper";
+import { clearFieldLabelCaches } from "../utils/fieldLabelCaches";
 import { updateVariantClasses } from "./useRecalculateVariantDataCSLPValues";
 import { debounce } from "lodash-es";
 import { extractDetailsFromCslp, isValidCslp } from "../../cslp/cslpdata";
